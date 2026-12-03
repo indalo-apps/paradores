@@ -21,7 +21,7 @@ const CCAA_ORDEN = ["Galicia","Asturias","Cantabria","País Vasco","Navarra","La
 
 /* ---------- Lo guardado ---------- */
 const CLAVE = "paradores-v1";
-let S = Object.assign({nombre: "Ana", v: {}, quiero: {}, rec: {}, top: [], prox: null}, store.get(CLAVE, {}));
+let S = Object.assign({nombre: "", v: {}, quiero: {}, rec: {}, top: [], prox: null}, store.get(CLAVE, {}));
 const PREF = Object.assign({letra: "grande", tema: "auto"}, store.get("paradores-pref", {}));
 function guardar(){ if (!store.set(CLAVE, S)) aviso("No se ha podido guardar. Puede que el iPhone tenga poco espacio."); }
 function guardarPref(){ store.set("paradores-pref", PREF); aplicarPref(); }
@@ -226,7 +226,7 @@ function pintarInicio(m){
   const s = sueno();
   m.innerHTML = `<section class="pantalla">
     <div id="ik-sitio"></div>
-    <div class="saludo"><div><h1 class="hola">Hola, ${esc(S.nombre || "Ana")}</h1><p class="sub">Tu pasaporte de Paradores</p></div>
+    <div class="saludo"><div><h1 class="hola">Hola${S.nombre ? ", " + esc(S.nombre) : ""}</h1><p class="sub">Tu pasaporte de Paradores</p></div>
       <img class="logo-mini" src="logo-paradores.svg" alt="Paradores, hoteles y restaurantes, 1928" width="96" height="46"></div>
     <div class="cuenta">
       <svg class="cuenta-sello" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="var(--tinta-sello)" stroke-width="3.2"/><circle cx="60" cy="60" r="45" fill="none" stroke="var(--tinta-sello)" stroke-width="1.2"/>
@@ -490,7 +490,7 @@ function tarjetaSVG(d){
     ${T(540, 150, 46, oro, "MIS PARADORES", 'letter-spacing="12"')}${T(540, 228, 68, crema, d.anio ? "MI AÑO " + esc(d.anio) : "MI PASAPORTE", 'font-weight="700"')}
     <circle cx="540" cy="505" r="205" fill="rgba(255,255,255,.07)" stroke="${crema}" stroke-width="10"/><circle cx="540" cy="505" r="172" fill="none" stroke="${crema}" stroke-width="3"/>
     ${T(540, Math.round(505 + fn * .36), fn, crema, d.n, 'font-weight="700"')}${T(540, 770, 50, crema, d.anio ? (d.n === 1 ? "parador" : "paradores") : "de " + TOTAL + " paradores")}
-    ${T(540, 835, 44, oro, cc + " · " + pr)}${circ}${T(540, 1282, 32, oro, esc("El pasaporte de " + (S.nombre || "Ana")))}</svg>`;
+    ${T(540, 835, 44, oro, cc + " · " + pr)}${circ}${T(540, 1282, 32, oro, esc(S.nombre ? "El pasaporte de " + S.nombre : "Mi pasaporte de Paradores"))}</svg>`;
 }
 function svgAPng(svg){
   return new Promise((ok, ko) => {
@@ -1193,7 +1193,7 @@ function abrirAjustes(){
       <p class="ayuda" id="aj-ver" aria-live="polite"></p></section>`, "Ajustes");
   $$("#dlg .opciones button").forEach(b => b.onclick = () => { PREF[b.dataset.g] = b.dataset.v; guardarPref();
     $$(`#dlg .opciones button[data-g="${b.dataset.g}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); if (ruta() === "#mapa") puntosMapa(); });
-  $("#aj-nombre").onchange = e => { S.nombre = e.target.value.trim() || "Ana"; guardar(); if (ruta() === "#inicio" || ruta() === "") render(); };
+  $("#aj-nombre").onchange = e => { S.nombre = e.target.value.trim(); guardar(); if (ruta() === "#inicio" || ruta() === "") render(); };
   $("#aj-copia").onclick = guardarCopia;
   $("#aj-recuperar").onchange = e => recuperarCopia(e.target.files[0]);
   $("#aj-bajar").onclick = bajarFotos;
@@ -1256,7 +1256,7 @@ async function guardarCopia(){
 function limpiarDatos(d){
   const ob = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
   const txt = (x, max) => typeof x === "string" ? x.slice(0, max) : "";
-  const r = {nombre: txt(d.nombre, 40).trim() || "Ana", v: {}, quiero: {}, rec: {}, top: [], prox: null};
+  const r = {nombre: txt(d.nombre, 40).trim(), nombreAsk: true, v: {}, quiero: {}, rec: {}, top: [], prox: null};
   for (const [id, v] of Object.entries(ob(d.v))){
     if (!PID[id] || !v || typeof v !== "object") continue;
     r.v[id] = {f: typeof v.f === "string" && /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(v.f) ? v.f : "", con: txt(v.con, 80).trim(), nota: txt(v.nota, 4000).trim(), rin: txt(v.rin, 120).trim(), plato: txt(v.plato, 120).trim(), t: Number.isFinite(+v.t) && +v.t > 0 ? +v.t : Date.now()};
@@ -1337,8 +1337,21 @@ function verNovedades(desdeV){
     <div class="acciones"><button type="button" class="btn btn-1" data-cierra>Entendido</button></div>`, "Novedades");
 }
 
+/* ---------- Su nombre, al empezar ---------- */
+// La primera vez que se abre la app (sin nombre guardado) se pregunta cómo se llama; solo una vez
+function preguntarNombre(){
+  S.nombreAsk = true; guardar();
+  ventana(`<h2>¡Hola! Bienvenido a Mis Paradores</h2><p>¿Cómo te llamas? Así te saludaré en el inicio y saldrá en tu tarjeta del pasaporte.</p>
+    <form id="f-nombre"><label class="campo"><span>Tu nombre</span><input id="nb-n" maxlength="40" autocomplete="given-name" enterkeyhint="done"></label>
+      <div class="acciones"><button type="submit" class="btn btn-1">Guardar mi nombre</button><button type="button" class="btn btn-3" data-cierra>Ahora no</button></div></form>
+    <p class="ayuda">Lo puedes cambiar cuando quieras en Ajustes.</p>`, "Tu nombre");
+  $("#f-nombre").onsubmit = e => { e.preventDefault(); const n = $("#nb-n").value.trim(); if (!n){ $("#nb-n").focus(); return; }
+    S.nombre = n; guardar(); cerrarVentana(true); if (ruta() === "#inicio" || ruta() === "") render(); aviso("✓ Encantado, " + n + "."); };
+}
+
 /* ---------- Arranque ---------- */
 render();
+if (!S.nombre && !S.nombreAsk) setTimeout(preguntarNombre, 500);
 IK.init({nombre: "Mis Paradores", clave: "paradores", version: VERSION, esInicio: () => ruta() === "#inicio"});
 IK.autoActualizar({version: VERSION, enDibujo: enCurso});
 (function(){

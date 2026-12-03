@@ -17,10 +17,10 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 let mal = 0, bien = 0; const ok = (c, t) => { if (c) bien++; else { mal++; console.log("  ✗ " + t); } };
 const ESTADO = n => ({ nombre: "Ana", quiero: {}, rec: {}, v: Object.fromEntries(["ferrol", "gredos", "cadiz", "ronda", "granada", "cuenca"].slice(0, n).map((id, i) => [id, { f: "2024-0" + (i + 1), con: i % 2 ? "Juan" : "María", nota: "Una nota", t: Date.now() - i * 1000 }])) });
 
-async function pagina(browser, { vp = { width: 390, height: 844 }, tema = "light", estado = null, pref = null } = {}){
+async function pagina(browser, { vp = { width: 390, height: 844 }, tema = "light", estado = null, pref = null, nuevo = false } = {}){
   const ctx = await browser.newContext({ viewport: vp, colorScheme: tema, serviceWorkers: "block", acceptDownloads: true });
   await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }));
-  await ctx.addInitScript(([e, p]) => { if (e && !localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); if (p && !localStorage.getItem("paradores-pref")) localStorage.setItem("paradores-pref", JSON.stringify(p)); }, [estado, pref]);
+  await ctx.addInitScript(([e, p, nuevo]) => { if (!localStorage.getItem("paradores-v1")) { if (e || !nuevo) localStorage.setItem("paradores-v1", JSON.stringify(e || { nombreAsk: true })); } if (p && !localStorage.getItem("paradores-pref")) localStorage.setItem("paradores-pref", JSON.stringify(p)); }, [estado, pref, nuevo]);
   const pg = await ctx.newPage(); pg.errores = [];
   pg.on("pageerror", e => pg.errores.push(e.message)); pg.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) pg.errores.push(m.text()); });
   await pg.goto(`http://127.0.0.1:${srv.address().port}/#inicio`); await pg.waitForSelector("h1");
@@ -442,6 +442,26 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       ok((await pg.textContent("#fb")).includes("todas") && !!(await pg.$("#otra")), "al acabar sale el mensaje y «Jugar otra vez»");
       ok(/^\d+ intentos$/.test(await pg.evaluate(() => S.rec.sopa)), "se guarda el mejor resultado");
       ok(!(await pg.evaluate(() => enJuego())), "terminada, ya no bloquea la actualización");
+      await pg.context().close(); }
+    { // Pregunta del nombre al empezar (1.16)
+      const pg = await pagina(browser, { nuevo: true });
+      await pg.waitForSelector("#f-nombre");
+      ok((await pg.textContent("#dlg h2")).includes("Bienvenido") && (await pg.$eval("#nb-n", e => e.getBoundingClientRect().height)) >= 44, "la primera vez pregunta el nombre, con campo de al menos 44 px");
+      ok((await pg.textContent("h1.hola")).trim() === "Hola", "mientras no hay nombre, el saludo es «Hola» sin inventar uno");
+      await pg.fill("#nb-n", "   "); await pg.click("#f-nombre .btn-1"); ok(!!(await pg.$("#f-nombre")), "un nombre en blanco no cierra la ventana");
+      await pg.fill("#nb-n", "Lola"); await pg.click("#f-nombre .btn-1"); await pg.waitForTimeout(200);
+      ok(!(await pg.$("#dlg")) && (await pg.textContent("h1.hola")).trim() === "Hola, Lola", "al guardar, el inicio saluda por su nombre");
+      await pg.reload(); await pg.waitForSelector("h1"); await pg.waitForTimeout(900);
+      ok(!(await pg.$("#dlg")) && (await pg.textContent("h1.hola")).trim() === "Hola, Lola", "al volver a abrir, no se pregunta otra vez");
+      await pg.context().close(); }
+    { const pg = await pagina(browser, { nuevo: true });
+      await pg.waitForSelector("#f-nombre"); await pg.click("#dlg .btn-3"); await pg.waitForTimeout(200);
+      ok(!(await pg.$("#dlg")) && (await pg.textContent("h1.hola")).trim() === "Hola", "«Ahora no» cierra y deja el saludo sin nombre");
+      await pg.reload(); await pg.waitForSelector("h1"); await pg.waitForTimeout(900);
+      ok(!(await pg.$("#dlg")), "tras «Ahora no» no vuelve a preguntar");
+      await pg.context().close(); }
+    { const pg = await pagina(browser, { estado: ESTADO(2) }); await pg.waitForTimeout(900);
+      ok(!(await pg.$("#f-nombre")) && (await pg.textContent("h1.hola")).trim() === "Hola, Ana", "quien ya tiene nombre guardado no ve la pregunta");
       await pg.context().close(); }
   } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
   await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });
