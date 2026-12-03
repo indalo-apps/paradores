@@ -114,7 +114,7 @@ CCAA = {"A Coruña":"Galicia","Lugo":"Galicia","Ourense":"Galicia","Pontevedra":
 
 # Fotos donadas por Paradores de Turismo a Wikimedia Commons (CC BY-SA 4.0, autor «Paradores»), salvo las marcadas
 FOT = """Ferrol|Parador de Ferrol 1.jpg|Parador de Ferrol 2.jpg|Parador de Ferrol 3.jpg|Parador de Ferrol 4.jpg
-Costa da Morte|Parador Costa da Morte.jpg~CC BY-SA 4.0~Alfonso Márquez
+Costa da Morte|Parador Costa da Morte.jpg~CC BY-SA 4.0~Alfonso Márquez|Muxía (42401564).jpeg~CC BY 3.0~Francisco Lopez Riveiros~El santuario de la Virxe da Barca, en Muxía|Muxía Costa da Morte camino de madera a la playa.jpg~CC BY-SA 4.0~Tanja Freibott~Camino de madera a la playa, en Muxía
 Santiago de Compostela|Parador de Santiago de Compostela 1.jpg|Parador de Santiago de Compostela 2.jpg|Parador de Santiago de Compostela 3.jpg|Parador de Santiago de Compostela 4.jpg
 Argómaniz|Parador Argomaniz 1.jpg|Parador Argomaniz 2.jpg|Parador Argomaniz 3.jpg|Parador Argomaniz 4.jpg
 Albacete|Parador de Albacete 1.jpg|Parador de Albacete 3.jpg|Parador de Albacete 4.jpg
@@ -151,7 +151,7 @@ Cuenca|Parador de Cuenca 1.jpg|Parador de Cuenca 2.jpg|Parador de Cuenca 3.jpg
 Hondarribia|Parador de Hondarribia 1.jpg|Parador de Hondarribia 2.jpg|Parador de Hondarribia 3.jpg|Parador de Hondarribia 4.jpg
 Aiguablava|Parador de Aiguablava 1.jpg|Parador de Aiguablava 2.jpg|Parador de Aiguablava 3.jpg
 Granada|Parador de Granada 1.jpg|Parador de Granada 2.jpg|Parador de Granada 3.jpg|Parador de Granada 4.jpg
-Molina de Aragón|Castillo de Molina de Aragón--1.JPG~CC BY-SA 4.0~Lancastermerrin88~El castillo de Molina de Aragón, sobre la villa
+Molina de Aragón|Castillo de Molina de Aragón--1.JPG~CC BY-SA 4.0~Lancastermerrin88~El castillo de Molina de Aragón, sobre la villa|Castillo de Molina de Aragón visto desde el municipio.JPG~CC BY-SA 4.0~Lancastermerrin88~El castillo de Molina de Aragón, visto desde la villa|Panorámica Castillo de Molina de Aragón.jpg~CC BY-SA 4.0~Cardenasjorge~Panorámica del castillo de Molina de Aragón
 Sigüenza|Parador de Siguenza 1.jpg|Parador de Siguenza 2.jpg|Parador de Siguenza 3.jpg|Parador de Siguenza 4.jpg
 Ayamonte|Parador de Ayamonte 1.jpg|Parador de Ayamonte 2.jpg|Parador de Ayamonte 3.jpg|Parador de Ayamonte 4.jpg
 Mazagón|Parador de Mazagón 1.jpg|Parador de Mazagón 2.jpg|Parador de Mazagón 3.jpg|Parador de Mazagón 4.jpg
