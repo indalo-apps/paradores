@@ -280,3 +280,4 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 
 .historia p{margin:0 0 10px;line-height:1.55}
 .historia a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.aviso-t{flex:1 1 10em;min-width:0}

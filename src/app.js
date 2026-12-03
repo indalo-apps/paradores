@@ -223,7 +223,7 @@ function pintarInicio(m){
       <button type="button" class="btn btn-1 btn-ancho" id="ini-marcar">⭐ ${n === 0 ? "Poner mi primer sello" : "Poner más sellos"}</button>
       ${n ? `<button type="button" class="btn btn-2 btn-ancho" data-ir="#viajes">${ico("viajes")}Mis viajes</button>` : ""}
     </div>
-    ${haceFaltaCopia() ? `<div class="consejo copia"><p><b>Guarda una copia de tus sellos</b><br>${ultimaCopia() ? "Hace tiempo que no haces una." : "Todavía no has hecho ninguna."} Así no se pierden tus recuerdos si cambias de iPhone o se borra la app.</p><button type="button" class="btn btn-2" id="ir-copia">Hacer la copia ahora</button></div>` : ""}
+    ${haceFaltaCopia() ? `<div class="consejo copia"><p><b>Guarda una copia de tus sellos</b><br>${ultimaCopia() ? "Hace tiempo que no haces una." : "Todavía no has hecho ninguna."} Así no se pierden tus recuerdos si cambias de iPhone o se borra la app.</p><button type="button" class="btn btn-1" id="ir-copia">Guardar mis recuerdos</button></div>` : ""}
     ${s ? `<div class="seccion"><h2>Un parador para soñar</h2></div>
       <button type="button" class="sueno" data-ir="#p/${s.id}" data-desde="#inicio">${imgFoto(fotosDel(s)[0], 960, "")}<div><b>${esc(titulo(s))}</b><span>${esc(s.prov)} · ${esc(s.ed)}</span></div></button>
       <p class="cred-sueno">${credito(fotosDel(s)[0])}</p>` : ""}
@@ -232,7 +232,7 @@ function pintarInicio(m){
   </section>`;
   $("#pie-ajustes").onclick = abrirAjustes;
   $("#ini-marcar").onclick = () => { modoMarcar = true; ir("#pasaporte"); };
-  const bc = $("#ir-copia"); if (bc) bc.onclick = () => { abrirAjustes(); const g = $("#aj-copia"); g.scrollIntoView({block: "center"}); g.focus(); };
+  const bc = $("#ir-copia"); if (bc) bc.onclick = guardarCopia;
 }
 
 /* ---------- Pasaporte ---------- */
@@ -283,16 +283,22 @@ function actualizarCuentas(){
 // Un toque pone o quita el sello. Si ya tiene cosas apuntadas, antes se pregunta.
 function marcarRapido(p){
   const v = S.v[p.id];
+  // «Deshacer»: vuelve a dejar el sello como estaba (con todo lo que tenía apuntado)
+  const deshacer = () => {
+    if (v) S.v[p.id] = v; else delete S.v[p.id];
+    guardar(); refrescarMarca(p);
+    aviso(v ? `Sello recuperado en ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.` : `Sello quitado de ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.`);
+  };
   if (v && (v.f || v.con || v.nota)){
     ventana(`<h2>¿Quitar el sello?</h2><p>Se borrará lo apuntado del ${esc(titulo(p))} (fecha, con quién y recuerdos). Tus fotos no se borran.</p>
       <div class="acciones"><button type="button" class="btn btn-1" id="si-quitar">Sí, quitar el sello</button><button type="button" class="btn btn-2" data-cierra>No, dejarlo</button></div>`, "Quitar el sello");
-    $("#si-quitar").onclick = () => { delete S.v[p.id]; guardar(); cerrarVentana(); refrescarMarca(p); aviso("Sello quitado."); };
+    $("#si-quitar").onclick = () => { delete S.v[p.id]; guardar(); cerrarVentana(); refrescarMarca(p); aviso(`Sello quitado de ${p.nom}.`, deshacer); };
     return;
   }
-  if (v){ delete S.v[p.id]; guardar(); refrescarMarca(p); aviso(`Sello quitado de ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.`); return; }
+  if (v){ delete S.v[p.id]; guardar(); refrescarMarca(p); aviso(`Sello quitado de ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.`, deshacer); return; }
   S.v[p.id] = {f: "", con: "", nota: "", t: Date.now()};
   guardar(); refrescarMarca(p, true);
-  aviso(`¡Sello puesto en ${p.nom}! Llevas ${nVisitados()} de ${TOTAL}.`);
+  aviso(`¡Sello puesto en ${p.nom}! Llevas ${nVisitados()} de ${TOTAL}.`, deshacer);
   if (navigator.vibrate) navigator.vibrate(20);
 }
 function refrescarMarca(p, nuevo){
@@ -622,7 +628,18 @@ document.addEventListener("keydown", e => {
     if (e.shiftKey && i <= 0){ e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1){ e.preventDefault(); f[0].focus(); } }
 });
 let tAviso = null;
-function aviso(t){ const a = $("#aviso-vivo"); a.textContent = t; a.hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => a.hidden = true, 3500); }
+// Aviso breve abajo. Con «deshacer», lleva un botón «Deshacer» y dura más (8 s) para que dé tiempo a tocarlo.
+function aviso(t, deshacer){
+  const a = $("#aviso-vivo"); a.textContent = ""; a.hidden = false; clearTimeout(tAviso);
+  const s = document.createElement("span"); s.className = "aviso-t"; s.textContent = t; a.appendChild(s);
+  if (deshacer){
+    const b = document.createElement("button"); b.type = "button"; b.className = "ik-nueva-si"; b.id = "aviso-deshacer"; b.textContent = "Deshacer";
+    b.setAttribute("aria-label", "Deshacer el último cambio");
+    b.onclick = () => { clearTimeout(tAviso); a.hidden = true; deshacer(); };
+    a.appendChild(b);
+  }
+  tAviso = setTimeout(() => a.hidden = true, deshacer ? 8000 : 3500);
+}
 
 /* ---------- Juegos ---------- */
 const JUEGOS = {
@@ -790,7 +807,7 @@ function abrirAjustes(){
       <p class="ayuda">Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Haz una copia de vez en cuando y guárdala en un sitio seguro (por ejemplo, en Archivos de iCloud).</p>
       ${IK.instalada() ? "" : `<p class="consejo">Si usas la app desde Safari sin instalarla, el iPhone puede borrar tus sellos y fotos si pasa tiempo sin abrirla. Instálala en la pantalla de inicio (más abajo) y haz una copia.</p>`}
       <p class="ayuda" id="aj-ultima">${ultimaCopia() ? "Última copia: " + esc(new Date(ultimaCopia().t).toLocaleDateString("es-ES")) + "." : "Todavía no has hecho ninguna copia."}</p>
-      <div class="acciones"><button type="button" class="btn btn-2" id="aj-copia">Guardar una copia</button><label class="btn btn-2" for="aj-recuperar">Recuperar una copia</label></div>
+      <div class="acciones"><button type="button" class="btn btn-2" id="aj-copia">Guardar mis recuerdos</button><label class="btn btn-2" for="aj-recuperar">Recuperar una copia</label></div>
       <input type="file" id="aj-recuperar" accept="application/json,.json" class="sr-only">
       <div class="acciones"><button type="button" class="btn btn-2" id="aj-bajar">Descargar las fotos para verlas sin internet</button></div>
       <p class="ayuda" id="aj-msg" aria-live="polite"></p></section>
@@ -830,8 +847,12 @@ function abrirAjustes(){
 }
 function aBase64(blob){ return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => ko(r.error); r.readAsDataURL(blob); }); }
 const fotoValida = f => f && f.b instanceof Blob && f.b.size > 0;
+// La copia se prepara primero (con una ventana de espera) y se guarda después con un toque nuevo:
+// el iPhone solo deja abrir «Guardar en Archivos» justo después de tocar, y preparar las fotos puede tardar.
 async function guardarCopia(){
-  const msg = $("#aj-msg"); copiando = true; msg.textContent = "Preparando la copia…";
+  if (copiando) return;
+  copiando = true;
+  ventana(`<h2>Preparando tu copia…</h2><p id="cp-msg" role="status">Un momento, por favor.</p>`, "Preparando la copia");
   try {
     const fotos = (await todasFotos()).filter(fotoValida);
     // La copia se va montando foto a foto (sin tener todo en memoria a la vez)
@@ -839,23 +860,39 @@ async function guardarCopia(){
     for (let i = 0; i < fotos.length; i++){
       const f = fotos[i];
       blob = new Blob([blob, (i ? "," : "") + JSON.stringify({pid: f.pid, fecha: f.fecha, jpg: await aBase64(f.b)})]);
-      if (i % 5 === 0) msg.textContent = `Preparando la copia… ${i} de ${fotos.length} fotos`;
+      if (i % 5 === 0){ const m = $("#cp-msg"); if (m) m.textContent = `${i} de ${fotos.length} fotos`; }
     }
     const nombre = `Mis Paradores - copia ${new Date().toISOString().slice(0, 10)}.json`;
     const file = new File([blob, "]}"], nombre, {type: "application/json"});
-    let hecho = false;
-    try {
-      if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: "Copia de Mis Paradores"}); msg.textContent = "✓ Copia lista. Guárdala en Archivos o envíatela."; hecho = true; }
-    } catch(e){ if (e.name === "AbortError"){ msg.textContent = "Copia cancelada."; return; } }
-    if (!hecho){
-      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
-      msg.textContent = "✓ Copia descargada: " + nombre;
-    }
-    apuntarCopia();
-    const u = $("#aj-ultima"); if (u) u.textContent = "Última copia: " + new Date().toLocaleDateString("es-ES") + ".";
-    if (ruta() === "#inicio" || ruta() === "") pintarInicio($("#main"));
+    const nS = nVisitados(), nF = fotos.length;
+    const puedeCompartir = !!(navigator.canShare && navigator.canShare({files: [file]}));
+    ventana(`<h2>Tu copia está lista</h2><p>Lleva ${nS} ${nS === 1 ? "sello" : "sellos"} y ${nF} ${nF === 1 ? "foto" : "fotos"} tuyas.</p>
+      ${puedeCompartir ? `<p>Toca el botón y, en la lista que sale, elige <b>«Guardar en Archivos»</b> y después <b>iCloud Drive</b>. También puedes enviártela por correo.</p>` : `<p>Toca el botón para descargar el archivo y guárdalo en un sitio seguro.</p>`}
+      <p id="cp-res" role="status"></p>
+      <div class="acciones"><button type="button" class="btn btn-1" id="cp-guardar">${puedeCompartir ? "Guardar la copia" : "Descargar la copia"}</button><button type="button" class="btn btn-2" data-cierra>Ahora no</button></div>`, "Tu copia está lista");
+    $("#cp-guardar").onclick = async () => {
+      const res = $("#cp-res");
+      try {
+        if (puedeCompartir){
+          try { await navigator.share({files: [file], title: "Copia de Mis Paradores"}); }
+          catch(e){ if (e.name === "AbortError"){ res.textContent = "Todavía no se ha guardado. Toca el botón para intentarlo otra vez."; return; } throw e; }
+        } else {
+          const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+        }
+        apuntarCopia();
+        const u = $("#aj-ultima"); if (u) u.textContent = "Última copia: " + new Date().toLocaleDateString("es-ES") + ".";
+        cerrarVentana();
+        aviso(puedeCompartir ? "✓ Copia guardada." : "✓ Copia descargada: " + nombre);
+        if (ruta() === "#inicio" || ruta() === "") pintarInicio($("#main"));
+      } catch(e){
+        // Si el iPhone no deja compartir, se descarga el archivo
+        try { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+          apuntarCopia(); cerrarVentana(); aviso("✓ Copia descargada: " + nombre); if (ruta() === "#inicio" || ruta() === "") pintarInicio($("#main")); }
+        catch(e2){ res.textContent = "No se ha podido guardar la copia. Vuelve a intentarlo."; }
+      }
+    };
   } catch(e){
-    msg.textContent = "No se ha podido preparar la copia. Prueba con menos fotos o vuelve a intentarlo.";
+    const m = $("#cp-msg"); if (m) m.textContent = "No se ha podido preparar la copia. Vuelve a intentarlo."; else aviso("No se ha podido preparar la copia.");
   } finally { copiando = false; }
 }
 // Revisa lo que viene en la copia y se queda solo con lo que la app entiende

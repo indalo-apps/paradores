@@ -152,14 +152,49 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       ok(!!(await pg.$("#ir-copia")), "con 4 sellos y sin copia, el inicio recuerda hacerla");
       await ponerFotosBD(pg, [{ pid: "ferrol" }, { pid: "gredos" }, { pid: "ferrol", malo: true }]);
       await pg.evaluate(() => Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }));
-      await pg.click("#ir-copia"); await pg.waitForTimeout(200);
-      ok((await pg.evaluate(() => document.activeElement.id)) === "aj-copia", "el recordatorio lleva al botón de la copia");
-      const [d] = await Promise.all([pg.waitForEvent("download"), pg.click("#aj-copia")]);
+      await pg.click("#ir-copia"); await pg.waitForSelector("#cp-guardar");
+      ok((await pg.textContent(".dlg-c")).includes("Lleva 4 sellos y 2 fotos"), "la copia se prepara y dice qué lleva: " + (await pg.textContent(".dlg-c")).slice(0, 90));
+      ok(!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "hasta que no se guarda, no se apunta la copia");
+      const [d] = await Promise.all([pg.waitForEvent("download"), pg.click("#cp-guardar")]);
       const J = JSON.parse(fs.readFileSync(await d.path(), "utf8"));
       ok(J.app === "paradores" && J.fotos.length === 2 && Object.keys(J.datos.v).length === 4, "el archivo trae 4 sellos y 2 fotos (sin la estropeada): " + J.fotos.length);
       await pg.waitForTimeout(300); ok(!!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "se apunta cuándo se hizo la copia");
-      await pg.keyboard.press("Escape"); await ir(pg, "#pasaporte"); await ir(pg, "#inicio"); ok(!(await pg.$("#ir-copia")), "después de la copia ya no insiste");
+      ok(!(await pg.$("#dlg")), "al guardar la copia se cierra la ventana");
+      await ir(pg, "#pasaporte"); await ir(pg, "#inicio"); ok(!(await pg.$("#ir-copia")), "después de la copia ya no insiste");
       await pg.context().close(); }
+
+    // 8b. Copia con «Guardar en Archivos» (hoja de compartir del iPhone): cancelar no cuenta como copia hecha
+    { const pg = await pagina(browser, { estado: ESTADO(4) });
+      await pg.evaluate(() => { window.__comp = []; Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+        Object.defineProperty(navigator, "share", { value: async d => { window.__comp.push(d.files[0].name); if (window.__cancela){ const e = new Error("x"); e.name = "AbortError"; throw e; } }, configurable: true }); window.__cancela = true; });
+      await pg.click("#ir-copia"); await pg.waitForSelector("#cp-guardar");
+      ok((await pg.textContent(".dlg-c")).includes("Guardar en Archivos"), "explica que hay que elegir «Guardar en Archivos»");
+      await pg.click("#cp-guardar"); await pg.waitForTimeout(200);
+      ok((await pg.textContent("#cp-res")).includes("Todavía no se ha guardado") && !!(await pg.$("#cp-guardar")), "si cancela la hoja, lo dice y deja volver a intentarlo");
+      ok(!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "cancelar no apunta la copia");
+      await pg.evaluate(() => { window.__cancela = false; }); await pg.click("#cp-guardar"); await pg.waitForTimeout(300);
+      ok((await pg.evaluate(() => window.__comp.length)) === 2 && /copia .*\.json$/.test(await pg.evaluate(() => window.__comp[1])), "se comparte un archivo .json");
+      ok(!!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))) && !(await pg.$("#dlg")), "al guardar de verdad se apunta y se cierra");
+      await pg.context().close(); }
+
+    // 8c. «Deshacer» el último sello marcado con un toque
+    { const pg = await pagina(browser, { estado: ESTADO(0) }); await ir(pg, "#pasaporte"); await pg.click("#marcar");
+      const nSellos = () => pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("paradores-v1")).v).length);
+      await pg.click('.sello-btn[data-marca="ferrol"]'); await pg.waitForTimeout(200);
+      ok((await nSellos()) === 1 && !!(await pg.$("#aviso-deshacer")), "al poner un sello aparece «Deshacer»");
+      await pg.click("#aviso-deshacer"); await pg.waitForTimeout(200);
+      ok((await nSellos()) === 0, "«Deshacer» quita el sello recién puesto");
+      await pg.click('.sello-btn[data-marca="ferrol"]'); await pg.waitForTimeout(200); await pg.click('.sello-btn[data-marca="ferrol"]'); await pg.waitForTimeout(200);
+      ok((await nSellos()) === 0 && !!(await pg.$("#aviso-deshacer")), "al quitar un sello sin datos también sale «Deshacer»");
+      await pg.click("#aviso-deshacer"); await pg.waitForTimeout(200); ok((await nSellos()) === 1, "«Deshacer» recupera el sello quitado");
+      await pg.context().close();
+      const p2 = await pagina(browser, { estado: ESTADO(2) }); await ir(p2, "#pasaporte"); await p2.click("#marcar");
+      await p2.click('.sello-btn[data-marca="ferrol"]'); await p2.click("#si-quitar"); await p2.waitForTimeout(200);
+      const ns2 = () => p2.evaluate(() => JSON.parse(localStorage.getItem("paradores-v1")).v);
+      ok(!(await ns2()).ferrol, "con datos apuntados, se quita tras confirmar");
+      await p2.click("#aviso-deshacer"); await p2.waitForTimeout(200);
+      const v2 = (await ns2()).ferrol; ok(v2 && v2.con === "María" && v2.nota === "Una nota" && v2.f === "2024-01", "«Deshacer» devuelve el sello con su fecha, compañía y recuerdo: " + JSON.stringify(v2));
+      await p2.context().close(); }
 
     // 9. Barra de abajo, marcado rápido, saltos, mapa, galería y Mis viajes (versión 1.2)
     { const pg = await pagina(browser, { estado: ESTADO(0) });
