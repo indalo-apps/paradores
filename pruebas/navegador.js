@@ -233,10 +233,10 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.click("#fin-marcar"); await pg.waitForTimeout(200); ok(!!(await pg.$("#marcar")) && !(await pg.$("#fin-marcar")), "«Ya he terminado» sale del modo marcar");
       // salto de comunidad y filtros
       const filtros = await pg.$$eval(".filtros button", L => L.map(b => Math.round(b.getBoundingClientRect().top)).join()); const tops = new Set(filtros.split(",")); ok(tops.size === 2, "los 4 filtros van en 2 filas de 2: " + filtros);
-      await pg.selectOption("#ir-ccaa", { label: "Andalucía" }); await pg.waitForFunction(() => document.querySelector("#g-14").getBoundingClientRect().top < 160, null, { timeout: 4000 }).catch(() => {});
-      const y = await pg.evaluate(() => Math.round(document.querySelector("#g-14").getBoundingClientRect().top)); ok(y >= 0 && y < 160, "«Ir a una comunidad» lleva a Andalucía (top " + y + ")");
+      await pg.selectOption("#ir-ccaa", { label: "Andalucía" }); await pg.waitForFunction(() => document.querySelector("#g-0").getBoundingClientRect().top < 160, null, { timeout: 4000 }).catch(() => {});
+      const y = await pg.evaluate(() => Math.round(document.querySelector("#g-0").getBoundingClientRect().top)); ok(y >= 0 && y < 160, "«Ir a una comunidad» lleva a Andalucía (top " + y + ")");
       ok((await pg.$eval("#ir-ccaa", e => e.value)) === "", "el desplegable vuelve a «Elige una comunidad»");
-      const sticky = await pg.evaluate(() => { scrollTo(0, document.querySelector("#g-14").offsetTop + 300); return getComputedStyle(document.querySelector(".grupo")).position; }); ok(sticky === "sticky", "los títulos de comunidad se quedan fijos");
+      const sticky = await pg.evaluate(() => { scrollTo(0, document.querySelector("#g-0").offsetTop + 300); return getComputedStyle(document.querySelector(".grupo")).position; }); ok(sticky === "sticky", "los títulos de comunidad se quedan fijos");
       await pg.fill("#buscar-pas", "ronda"); await pg.waitForTimeout(150); ok(!(await pg.$("#ir-ccaa")), "con una sola comunidad no sale el salto");
       // sin sello no pone SIN SELLO escrito en el dibujo, pero sí en su descripción
       await pg.fill("#buscar-pas", ""); await pg.waitForTimeout(150);
