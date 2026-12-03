@@ -14,7 +14,7 @@ Publicada en **https://indalo-apps.github.io/paradores/**
 
 ## Autores
 
-Carlos Moreno Otto, para Ana Otto.
+Carlos Moreno Otto y Adela Moreno Vega, para Ana Otto.
 
 ## Fuentes
 

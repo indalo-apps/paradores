@@ -462,6 +462,8 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.context().close(); }
     { const pg = await pagina(browser, { estado: ESTADO(2) }); await pg.waitForTimeout(900);
       ok(!(await pg.$("#f-nombre")) && (await pg.textContent("h1.hola")).trim() === "Hola, Ana", "quien ya tiene nombre guardado no ve la pregunta");
+      await pg.click("#abrir-ajustes"); const aj = await pg.textContent(".dlg-c");
+      ok(aj.includes("Carlos Moreno Otto") && aj.includes("Adela Moreno Vega") && (await pg.$eval('meta[name="author"]', e => e.content)).includes("Adela Moreno Vega"), "Ajustes y la meta de autor nombran a Carlos Moreno Otto y a Adela Moreno Vega");
       await pg.context().close(); }
   } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
   await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });

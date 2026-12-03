@@ -1,4 +1,4 @@
-// © 2026 Carlos Moreno Otto. Todos los derechos reservados. Mis Paradores.
+// © 2026 Carlos Moreno Otto y Adela Moreno Vega. Todos los derechos reservados. Mis Paradores.
 "use strict";
 function tr(es){ return es; }           // el kit común es bilingüe; esta app va solo en español
 const $ = (s, r = document) => r.querySelector(s);
@@ -1172,8 +1172,8 @@ function abrirAjustes(){
       ${IK.instalada() ? `<p class="aviso-ok">✓ Ya la estás usando como app instalada.</p>` : `<button type="button" class="btn btn-2 btn-ancho" id="aj-instalar">📲 Cómo añadirla a la pantalla de inicio</button>`}</section>
     <section class="aj-sec"><h3>Acerca de</h3>
       <p style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" alt="" width="56" height="56" style="border-radius:13px"><span><b>Mis Paradores</b><br>Versión ${VERSION}</span></p>
-      <p>Hecha por <b>Carlos Moreno Otto</b> para <b>Ana Otto</b>.</p>
-      <p class="ayuda">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
+      <p>Hecha por <b>Carlos Moreno Otto</b> y <b>Adela Moreno Vega</b> para <b>Ana Otto</b>.</p>
+      <p class="ayuda">© 2026 Carlos Moreno Otto y Adela Moreno Vega. Todos los derechos reservados. Uso personal gratuito.</p>
       <p class="ayuda">Escríbeme a <b>${esc(CORREO)}</b></p>
       <div class="acciones"><a class="btn btn-2" href="mailto:${esc(CORREO)}?subject=${asunto}">✉️ Contacto y sugerencias</a><button type="button" class="btn btn-2" id="aj-priv">🔒 Privacidad</button></div></section>
     <section class="aj-sec"><h3>Fotos y fuentes</h3>
