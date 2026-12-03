@@ -9,15 +9,11 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
 };
 const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const ordenAZ = (a, b) => a.localeCompare(b, "es", {ignorePunctuation: true, sensitivity: "base"});
-const P = PARADORES.sort((a, b) => ordenAZ(a.nom, b.nom));      // datos (se insertan al construir), por orden alfabético de nombre
+const P = PARADORES;                                   // datos (se insertan al construir)
 const PID = Object.fromEntries(P.map(p => [p.id, p]));
 const ABIERTOS = P.filter(p => p.abierto && p.espana); // los que cuentan para el total
 const TOTAL = ABIERTOS.length;
-// Comunidades por orden alfabético, con el nombre corto con el que se busca (Madrid, no «Comunidad de Madrid»)
-const CCAA_NOM = {"Comunidad de Madrid": "Madrid", "Comunidad Valenciana": "Valencia", "Región de Murcia": "Murcia", "Islas Baleares": "Baleares"};
-const ccNom = c => c === "Portugal" ? "Portugal (otro país)" : CCAA_NOM[c] || c;
-const CCAA_ORDEN = ["Galicia","Asturias","Cantabria","País Vasco","Navarra","La Rioja","Aragón","Cataluña","Castilla y León","Comunidad de Madrid","Castilla-La Mancha","Extremadura","Comunidad Valenciana","Región de Murcia","Andalucía","Islas Baleares","Canarias","Ceuta","Melilla","Portugal"].sort((a, b) => (a === "Portugal") - (b === "Portugal") || ordenAZ(ccNom(a), ccNom(b)));   // Portugal no es una comunidad: va al final
+const CCAA_ORDEN = ["Galicia","Asturias","Cantabria","País Vasco","Navarra","La Rioja","Aragón","Cataluña","Castilla y León","Comunidad de Madrid","Castilla-La Mancha","Extremadura","Comunidad Valenciana","Región de Murcia","Andalucía","Islas Baleares","Canarias","Ceuta","Melilla","Portugal"];
 
 /* ---------- Lo guardado ---------- */
 const CLAVE = "paradores-v1";
@@ -116,20 +112,24 @@ function sello(p, opts = {}){
   const rot = hecho ? ((hash(p.id) % 17) - 8) : 0;
   const abajo = hecho ? (v && v.f ? fechaTexto(v.f).toUpperCase() : "✓ VISITADO") : (p.abierto ? "" : "PRÓXIMAMENTE");
   const color = hecho ? "var(--tinta-sello)" : "var(--suave)";
+  const ft = hecho && opts.foto !== false ? fotosDel(p)[0] : null;   // con sello, el círculo se rellena con la foto del parador
   const insignia = hecho && opts.insignia !== false
     ? `<g aria-hidden="true"><circle cx="98" cy="98" r="15" fill="var(--tinta-sello)" stroke="var(--tarjeta)" stroke-width="3"/><path d="m90.5 98.5 5 5 9.5-10.5" fill="none" stroke="var(--tarjeta)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>` : "";
-  return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(hecho ? "Sello de " + titulo(p) + (v && v.f ? ", " + fechaTexto(v.f) : "") : titulo(p) + ", sin sello")}" class="sello${hecho ? " puesto" : ""}">
+  const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(hecho ? "Sello de " + titulo(p) + (v && v.f ? ", " + fechaTexto(v.f) : "") : titulo(p) + ", sin sello")}" class="sello${hecho ? " puesto" : ""}">
     <g transform="rotate(${rot} 60 60)" fill="none" stroke="${color}" ${hecho ? "" : 'opacity=".5"'}>
       ${hecho ? `<circle cx="60" cy="60" r="55" fill="${color}" fill-opacity=".08" stroke="none"/>` : ""}
       <circle cx="60" cy="60" r="55" stroke-width="${hecho ? 4.2 : 1.6}" ${hecho ? "" : 'stroke-dasharray="5 4"'}/>
       <circle cx="60" cy="60" r="45" stroke-width="${hecho ? 1.6 : 1}"/>
-      <path id="${id}t" d="M18 60a42 42 0 0 1 84 0" stroke="none"/>
-      <path id="${id}b" d="M22 62a38 38 0 0 0 76 0" stroke="none"/>
-      <text font-family="Georgia,serif" font-weight="700" font-size="${fs}" letter-spacing=".6" fill="${color}" stroke="none"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(nombre)}</textPath></text>
-      ${abajo ? `<text font-family="Georgia,serif" font-size="7.2" font-weight="700" letter-spacing=".8" fill="${color}" stroke="none"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(abajo)}</textPath></text>` : ""}
-      <g stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 ${abajo ? -2 : 2})">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>
+      <path id="${id}t" d="${ft ? "M14 60a46 46 0 0 1 92 0" : "M18 60a42 42 0 0 1 84 0"}" stroke="none"/>
+      <path id="${id}b" d="${ft ? "M9 60a51 51 0 0 0 102 0" : "M22 62a38 38 0 0 0 76 0"}" stroke="none"/>
+      <text font-family="Georgia,serif" font-weight="700" font-size="${ft ? +(fs * .88).toFixed(1) : fs}" letter-spacing=".6" fill="${color}" stroke="none"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(nombre)}</textPath></text>
+      ${abajo ? `<text font-family="Georgia,serif" font-size="${ft ? 6.6 : 7.2}" font-weight="700" letter-spacing=".8" fill="${color}" stroke="none"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(abajo)}</textPath></text>` : ""}
+      <g class="ic-tipo" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 ${abajo ? -2 : 2})">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>
       <path d="M13 60h5M102 60h5" stroke-width="2"/>
     </g>${insignia}</svg>`;
+  if (!ft) return svg;
+  // La foto va debajo del anillo, del nombre y de la insignia ✓; si no carga, se ve el dibujo de siempre
+  return `<span class="sello-w"><img class="foto-sello" alt="" src="${fotoUrl(ft, 330)}" crossorigin="anonymous" decoding="async" onerror="if(this.src.indexOf('/500px-')<0){this.src=this.src.replace(/\\/\\d+px-/,'/500px-')}else{this.parentNode.classList.add('sin-img')}">${svg}</span>`;
 }
 // En el pasaporte, «marcando» = un toque pone o quita el sello (sin abrir la ficha)
 function selloBoton(p, desde, marcando){
@@ -266,18 +266,18 @@ function norm(s){ return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(
 function listaPas(){
   const t = norm(textoPas.trim());
   let L = P.filter(p => filtroPas === "todos" || (filtroPas === "si" ? visitado(p) : filtroPas === "no" ? !visitado(p) && p.abierto : !!S.quiero[p.id]));
-  if (t) L = L.filter(p => norm(p.nom + " " + p.prov + " " + p.ccaa + " " + ccNom(p.ccaa)).includes(t));
+  if (t) L = L.filter(p => norm(p.nom + " " + p.prov + " " + p.ccaa).includes(t));
   const cont = $("#pas-lista");
   // Salto directo a una comunidad
   const grupos = CCAA_ORDEN.map((c, i) => [c, i]).filter(([c]) => L.some(p => p.ccaa === c));
-  $("#pas-ir").innerHTML = grupos.length > 1 ? `<label class="campo" for="ir-ccaa"><span>Ir a una comunidad</span><select id="ir-ccaa"><option value="">Elige una comunidad…</option>${grupos.map(([c, i]) => `<option value="${i}">${esc(ccNom(c))}</option>`).join("")}</select></label>` : "";
+  $("#pas-ir").innerHTML = grupos.length > 1 ? `<label class="campo" for="ir-ccaa"><span>Ir a una comunidad</span><select id="ir-ccaa"><option value="">Elige una comunidad…</option>${grupos.map(([c, i]) => `<option value="${i}">${esc(c)}</option>`).join("")}</select></label>` : "";
   const sel = $("#ir-ccaa");
   if (sel) sel.onchange = () => { const g = sel.value && $("#g-" + sel.value); if (g) g.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); sel.value = ""; };
   if (!L.length){ cont.innerHTML = `<p class="vacio">${filtroPas === "quiero" && !t ? "Aún no has marcado ningún parador con «Quiero ir». Puedes hacerlo en la ficha de cada uno." : filtroPas === "si" && !t ? "Aún no hay sellos. Toca «Todos» y marca los paradores en los que has estado." : "No hay ningún parador con ese nombre."}</p>`; return; }
   cont.innerHTML = CCAA_ORDEN.map((c, i) => {
     const g = L.filter(p => p.ccaa === c); if (!g.length) return "";
     const tot = P.filter(p => p.ccaa === c && p.abierto), hechos = tot.filter(visitado).length;
-    return `<div class="grupo" id="g-${i}"><h2>${esc(ccNom(c))}</h2><span data-cc="${i}">${hechos} de ${tot.length}</span></div><div class="sellos">${g.map(p => selloBoton(p, "#pasaporte", modoMarcar)).join("")}</div>`;
+    return `<div class="grupo" id="g-${i}"><h2>${esc(c)}</h2><span data-cc="${i}">${hechos} de ${tot.length}</span></div><div class="sellos">${g.map(p => selloBoton(p, "#pasaporte", modoMarcar)).join("")}</div>`;
   }).join("");
 }
 function actualizarCuentas(){
@@ -326,7 +326,7 @@ async function pintarViajes(m){
     $("#v-marcar").onclick = () => { modoMarcar = true; ir("#pasaporte"); };
     return;
   }
-  const ccaas = new Set(vis.filter(x => x.p.espana).map(x => x.p.ccaa)).size;
+  const ccaas = new Set(vis.map(x => x.p.ccaa)).size;
   const grupos = []; for (const x of vis){ const a = anio(x); if (!grupos.length || grupos[grupos.length - 1][0] !== a) grupos.push([a, []]); grupos[grupos.length - 1][1].push(x); }
   m.innerHTML = `<section class="pantalla"><h1>Mis viajes</h1>
     <p class="sub">${vis.length === 1 ? "1 parador" : vis.length + " paradores"}${ccaas > 1 ? ` en ${ccaas} comunidades` : ""}. Toca uno para ver o cambiar lo que apuntaste.</p>
@@ -351,7 +351,7 @@ function pintarMapa(m){
   const n = nVisitados();
   m.innerHTML = `<section class="pantalla"><h1>Mi mapa</h1>
     <p class="sub">${n ? `Los puntos con ✓ son los ${n} que tienen tu sello.` : "Los que tengan tu sello llevarán ✓."} Toca un punto para abrir el parador.</p>
-    <label class="campo campo-zona" for="mapa-zona"><span>Ver una zona</span><select id="mapa-zona"><option value="">Toda España</option>${CCAA_ORDEN.filter(c => P.some(p => p.ccaa === c && p.x != null)).map(c => `<option value="${esc(c)}">${esc(ccNom(c))}</option>`).join("")}</select></label>
+    <label class="campo campo-zona" for="mapa-zona"><span>Ver una zona</span><select id="mapa-zona"><option value="">Toda España</option>${CCAA_ORDEN.filter(c => P.some(p => p.ccaa === c && p.x != null)).map(c => `<option>${esc(c)}</option>`).join("")}</select></label>
     <div class="mapa-caja" id="mapa-caja">
       <svg id="mapa-svg" viewBox="0 0 ${MAPA.W} ${MAPA.H}" role="img" aria-label="Mapa de España con los paradores. Debajo está la misma lista por comunidades.">
         <path class="m-tierra" d="${MAPA.tierra}"/><path class="m-ccaa" d="${MAPA.ccaa}"/><path class="m-marco" d="${MAPA.marco}"/>
@@ -365,7 +365,7 @@ function pintarMapa(m){
     </div>
     <h2 style="margin-top:18px">Por comunidades</h2>
     <div id="mapa-lista">${CCAA_ORDEN.map(c => { const g = P.filter(p => p.ccaa === c); if (!g.length) return "";
-      return `<div class="grupo"><h3>${esc(ccNom(c))}</h3><span>${g.filter(visitado).length} de ${g.filter(p => p.abierto).length}</span></div><ul class="lista">${g.map(p => `<li><button type="button" data-ir="#p/${p.id}" data-desde="#mapa"><span class="mini">${sello(p)}</span><span><b>${esc(titulo(p))}</b><span>${esc(p.prov)}${visitado(p) ? " · ✓ con sello" : ""}</span></span></button></li>`).join("")}</ul>`; }).join("")}</div>
+      return `<div class="grupo"><h3>${esc(c)}</h3><span>${g.filter(visitado).length} de ${g.filter(p => p.abierto).length}</span></div><ul class="lista">${g.map(p => `<li><button type="button" data-ir="#p/${p.id}" data-desde="#mapa"><span class="mini">${sello(p)}</span><span><b>${esc(titulo(p))}</b><span>${esc(p.prov)}${visitado(p) ? " · ✓ con sello" : ""}</span></span></button></li>`).join("")}</ul>`; }).join("")}</div>
   </section>`;
   VB = store.get("paradores-vb", null) || [0, 0, MAPA.W, MAPA.H];
   puntosMapa(); gestosMapa();
@@ -440,7 +440,7 @@ function pintarFicha(m, p){
   const v = S.v[p.id], fs = p.fotos;
   m.innerHTML = `<section class="pantalla">
     <h1 class="ficha-tit">${esc(titulo(p))}</h1>
-    <p class="sub">${esc(p.prov)}${ccNom(p.ccaa) !== p.prov ? " · " + esc(ccNom(p.ccaa)) : ""}</p>
+    <p class="sub">${esc(p.prov)}${p.ccaa !== p.prov ? " · " + esc(p.ccaa) : ""}</p>
     ${fs.length ? `<div class="fotos" id="fotos" tabindex="0" role="group" aria-label="Fotos del parador">${fs.map((f, i) => `<figure><button type="button" class="foto-btn" data-i="${i}" aria-label="Ver la foto ${i + 1} de ${fs.length} a pantalla completa">${imgFoto(f, 960, f.pie ? f.pie : `Foto ${i + 1} de ${fs.length} del ${titulo(p)}`)}</button><figcaption>${credito(f)}</figcaption></figure>`).join("")}</div>
       ${fs.length > 1 ? `<div class="gal-nav"><button type="button" class="btn btn-2 btn-p" id="f-ant">${ico("atras")}Anterior</button><span id="f-cuenta" aria-live="polite">Foto 1 de ${fs.length}</span><button type="button" class="btn btn-2 btn-p" id="f-sig">Siguiente${ico("der")}</button></div>` : `<p class="ayuda" style="margin-top:6px">Toca la foto para verla grande.</p>`}`
       : `<div class="sin-foto"><div>${sello(p, {forzar: false})}<p>Todavía no hay fotos libres de este parador. Puedes ver las suyas en la web de Paradores.</p></div></div>`}
@@ -827,7 +827,7 @@ function abrirAjustes(){
       <img class="logo-aj" src="logo-paradores.svg" alt="Paradores, hoteles y restaurantes, 1928" width="170" height="82">
       <ul class="creditos">
         <li>El logotipo es de <b>Paradores de Turismo de España</b> y se usa con su autorización.</li>
-        <li>Casi todas las fotos son de <b>Paradores de Turismo de España</b>, que las cedió con licencia libre (CC BY-SA) a Wikimedia Commons. Junto a cada foto está el enlace a su página; en el juego Parejas, los autores están aquí.</li>
+        <li>Casi todas las fotos son de <b>Paradores de Turismo de España</b>, que las cedió con licencia libre (CC BY-SA) a Wikimedia Commons. Junto a cada foto está el enlace a su página; en el juego Parejas, los autores están aquí. La foto que llena cada sello es la primera de la ficha de ese parador.</li>
         <li>Otras fotos, también de Wikimedia Commons: ${[...autores].map(([a, l]) => `${esc(a)} (${esc(l)})`).join(", ")}.</li>
         <li>La lista de paradores y los enlaces de cada uno: <a href="https://paradores.es/es/paradores" target="_blank" rel="noopener">paradores.es</a> (diciembre de 2026).</li>
         <li>El mapa: provincias y comunidades del Instituto Geográfico Nacional (es-atlas), como en nuestro Atlas.</li>

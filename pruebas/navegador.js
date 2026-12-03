@@ -177,6 +177,14 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       ok(!!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))) && !(await pg.$("#dlg")), "al guardar de verdad se apunta y se cierra");
       await pg.context().close(); }
 
+    // 8b2. Con sello, el círculo se rellena con la foto del parador; sin sello, no
+    { const pg = await pagina(browser, { estado: ESTADO(2) }); await ir(pg, "#pasaporte"); await pg.waitForTimeout(300);
+      ok((await pg.$$('.sello-btn[data-id="ferrol"] .sello-w img.foto-sello')).length === 1, "el sello de Ferrol lleva la foto del parador");
+      ok((await pg.$$('.sello-btn[data-id="cadiz"] .sello-w')).length === 0, "un parador sin sello no lleva foto");
+      ok(await pg.$eval('.sello-btn[data-id="ferrol"] .ic-tipo', e => getComputedStyle(e).display === "none"), "con foto se oculta el dibujo del tipo de edificio");
+      await pg.$eval('.sello-btn[data-id="ferrol"] .foto-sello', e => { e.onerror = null; e.parentNode.classList.add("sin-img"); });
+      ok(await pg.$eval('.sello-btn[data-id="ferrol"] .ic-tipo', e => getComputedStyle(e).display !== "none"), "si la foto no carga, vuelve el dibujo");
+      await pg.context().close(); }
     // 8c. «Deshacer» el último sello marcado con un toque
     { const pg = await pagina(browser, { estado: ESTADO(0) }); await ir(pg, "#pasaporte"); await pg.click("#marcar");
       const nSellos = () => pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("paradores-v1")).v).length);
@@ -225,10 +233,10 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.click("#fin-marcar"); await pg.waitForTimeout(200); ok(!!(await pg.$("#marcar")) && !(await pg.$("#fin-marcar")), "«Ya he terminado» sale del modo marcar");
       // salto de comunidad y filtros
       const filtros = await pg.$$eval(".filtros button", L => L.map(b => Math.round(b.getBoundingClientRect().top)).join()); const tops = new Set(filtros.split(",")); ok(tops.size === 2, "los 4 filtros van en 2 filas de 2: " + filtros);
-      await pg.selectOption("#ir-ccaa", { label: "Andalucía" }); await pg.waitForFunction(() => document.querySelector("#g-0").getBoundingClientRect().top < 160, null, { timeout: 4000 }).catch(() => {});
-      const y = await pg.evaluate(() => Math.round(document.querySelector("#g-0").getBoundingClientRect().top)); ok(y >= 0 && y < 160, "«Ir a una comunidad» lleva a Andalucía (top " + y + ")");
+      await pg.selectOption("#ir-ccaa", { label: "Andalucía" }); await pg.waitForFunction(() => document.querySelector("#g-14").getBoundingClientRect().top < 160, null, { timeout: 4000 }).catch(() => {});
+      const y = await pg.evaluate(() => Math.round(document.querySelector("#g-14").getBoundingClientRect().top)); ok(y >= 0 && y < 160, "«Ir a una comunidad» lleva a Andalucía (top " + y + ")");
       ok((await pg.$eval("#ir-ccaa", e => e.value)) === "", "el desplegable vuelve a «Elige una comunidad»");
-      const sticky = await pg.evaluate(() => { scrollTo(0, document.querySelector("#g-0").offsetTop + 300); return getComputedStyle(document.querySelector(".grupo")).position; }); ok(sticky === "sticky", "los títulos de comunidad se quedan fijos");
+      const sticky = await pg.evaluate(() => { scrollTo(0, document.querySelector("#g-14").offsetTop + 300); return getComputedStyle(document.querySelector(".grupo")).position; }); ok(sticky === "sticky", "los títulos de comunidad se quedan fijos");
       await pg.fill("#buscar-pas", "ronda"); await pg.waitForTimeout(150); ok(!(await pg.$("#ir-ccaa")), "con una sola comunidad no sale el salto");
       // sin sello no pone SIN SELLO escrito en el dibujo, pero sí en su descripción
       await pg.fill("#buscar-pas", ""); await pg.waitForTimeout(150);
