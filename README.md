@@ -1,6 +1,6 @@
 # Mis Paradores
 
-El pasaporte de Paradores de Ana: un sello por cada parador visitado (con fecha, con quién y recuerdos), sus propias fotos, el mapa de España con todos los paradores y cuatro juegos (¿Qué parador es?, ¿Dónde está?, ¿Te acuerdas? y Parejas).
+El pasaporte de Paradores de Ana: un sello por cada parador visitado (con fecha, con quién y recuerdos), sus propias fotos, el mapa de España con todos los paradores, medallas por colecciones, sus cifras con una tarjeta para compartir, su top 5, su próximo parador con cuenta atrás y seis juegos (¿Qué parador es?, Un detalle, ¿Qué era antes?, ¿Dónde está?, ¿Te acuerdas? y Parejas).
 
 Publicada en **https://indalo-apps.github.io/paradores/**
 

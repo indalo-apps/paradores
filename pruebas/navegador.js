@@ -46,7 +46,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       const et = `${vp.width}×${vp.height} ${tema}`;
       const pg = await pagina(browser, { vp, tema, estado: ESTADO(4) });
       await pg.addScriptTag({ content: AXE });
-      const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#viajes", "mis viajes"], ["#juego/parejas", "parejas"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
+      const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#viajes", "mis viajes"], ["#medallas", "medallas"], ["#cifras", "cifras"], ["#juego/detalle", "un detalle"], ["#juego/antes", "qué era antes"], ["#juego/parejas", "parejas"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
       for (const [h, nombre] of [...pantallas, ["ajustes", "ajustes"], ["form", "formulario del sello"]]) {
         if (h === "ajustes"){ await ir(pg, "#inicio"); await pg.click("#abrir-ajustes"); }
         else if (h === "form"){ await pg.keyboard.press("Escape"); await ir(pg, "#p/cuenca"); await pg.click("#poner"); }
@@ -65,7 +65,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
 
     // 2. Letra muy grande: nada se sale
     { const pg = await pagina(browser, { vp: { width: 375, height: 667 }, estado: ESTADO(4), pref: { letra: "muy", tema: "auto" } });
-      for (const h of ["#inicio", "#pasaporte", "#mapa", "#jugar", "#viajes", "#p/ferrol", "#juego/foto"]){ await ir(pg, h); const a = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(a <= 1, `letra muy grande se sale en ${h}: ${a}px`); }
+      for (const h of ["#inicio", "#pasaporte", "#mapa", "#jugar", "#viajes", "#medallas", "#cifras", "#juego/detalle", "#p/ferrol", "#juego/foto"]){ await ir(pg, h); const a = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(a <= 1, `letra muy grande se sale en ${h}: ${a}px`); }
       await pg.context().close(); }
 
     // 3. Logotipo y fotos con CORS
@@ -294,6 +294,120 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       ok((await pg.textContent(".estampa p")) === "¡Tu primer sello!", "la animación dice «¡Tu primer sello!»: " + await pg.textContent(".estampa p"));
       const anim = await pg.$eval(".estampa svg", e => getComputedStyle(e).animationName); ok(anim === "none", "con «reducir movimiento» no hay animación: " + anim);
       await ctx.close(); }
+
+    // 10. Versión 1.13: medallas, cifras y tarjeta, top 5, rincón y plato, próximo parador y juegos nuevos
+    { // Medallas
+      const pg = await pagina(browser, { estado: ESTADO(4) });
+      ok((await pg.$$(".atajos .btn")).length === 3, "con sellos, el inicio tiene tres atajos (viajes, medallas, cifras)");
+      const C = await pg.evaluate(() => colecciones().map(c => [c.id, c.hechos, c.tot]));
+      const g = id => C.find(c => c[0] === id);
+      ok(g("h1")[1] === 1 && g("h10")[1] === 4 && g("h10")[2] === 10, "metas por número de sellos: " + JSON.stringify([g("h1"), g("h10")]));
+      ok(g("cc-Galicia")[1] === 1 && g("cc-Andalucía")[1] === 2 && g("cc-Galicia")[2] > 5, "colecciones por comunidad: " + JSON.stringify([g("cc-Galicia"), g("cc-Andalucía")]));
+      ok(g("hcc5")[1] === 3 && g("htipos")[1] >= 2, "«Viajera» cuenta comunidades distintas y «de cada tipo» cuenta tipos: " + JSON.stringify([g("hcc5"), g("htipos")]));
+      const suma = await pg.evaluate(() => GRUPOS_TIPO.reduce((s, g) => s + ABIERTOS.filter(p => g[2].includes(p.tipo)).length, 0)); ok(suma === 99, "los grupos de tipos suman los 99 paradores: " + suma);
+      await ir(pg, "#medallas"); ok((await pg.$$(".fila-med")).length === C.length, "salen todas las medallas: " + (await pg.$$(".fila-med")).length);
+      ok((await pg.textContent(".sub")).includes("Tienes 1 medalla"), "dice cuántas medallas tiene: " + await pg.textContent(".sub"));
+      ok(await pg.$eval(".fila-med.hecha", e => e.textContent.includes("Conseguida")), "la medalla conseguida dice «Conseguida» (no solo color)");
+      await pg.click('[data-med="cc-Galicia"]'); await pg.waitForTimeout(150);
+      ok((await pg.textContent(".dlg-c")).includes("Llevas 1 de") && (await pg.$$(".dlg-c .lista button")).length > 5, "tocar una colección lista sus paradores");
+      const prim = await pg.$eval(".dlg-c .lista button", e => e.textContent); ok(prim.includes("te falta"), "primero salen los que faltan: " + prim.slice(0, 60));
+      await pg.click(".dlg-c .lista button"); await pg.waitForTimeout(250); ok((await pg.textContent(".volver")).includes("Medallas"), "desde la ficha se vuelve a «Medallas»");
+      await pg.context().close();
+      // al completar una colección sale el aviso de la medalla
+      const e2 = ESTADO(0); e2.v.ronda = { f: "", con: "", nota: "", t: 1 };
+      const p2 = await pagina(browser, { estado: e2 }); await ir(p2, "#pasaporte"); await p2.click("#marcar"); await p2.click('.sello-btn[data-marca="gijon"]'); await p2.waitForTimeout(200);
+      ok((await aviso(p2)).includes("Nueva medalla: Edificios singulares"), "al completar una colección avisa de la medalla: " + await aviso(p2));
+      await p2.click("#aviso-deshacer"); await p2.waitForTimeout(200);
+      await p2.click('.sello-btn[data-marca="gijon"]'); await p2.waitForTimeout(200); ok((await aviso(p2)).includes("Nueva medalla"), "y otra vez si se vuelve a completar");
+      await p2.context().close();
+      // desde la ficha (con la animación) también
+      const p3 = await pagina(browser, { estado: e2 }); await ir(p3, "#p/gijon"); await p3.click("#poner"); await p3.click('button[type="submit"]'); await p3.waitForTimeout(200);
+      ok((await p3.textContent(".estampa")).includes("Nueva medalla: Edificios singulares"), "la animación del sello muestra la medalla nueva");
+      await p3.context().close(); }
+
+    { // Cifras y tarjeta
+      const e = ESTADO(4); e.v.ferrol.f = "2024-03"; e.v.gredos.f = "2023-06"; e.v.cadiz.f = "2024-09"; e.v.ronda.f = "2024-10"; e.v.cadiz.con = "María"; e.v.ronda.con = "maría";
+      const pg = await pagina(browser, { estado: e }); await ir(pg, "#cifras");
+      const t = await pg.textContent(".cifras"); ok(t.includes("4 de 99") && /Comunidades\s*3 de \d+/.test(t) && /Provincias\s*4 de \d+/.test(t), "cifras: paradores, comunidades y provincias: " + t.replace(/\s+/g, " ").slice(0, 160));
+      ok(t.includes("Parador de Ferrol") && t.includes("Más al norte") && t.includes("Más al sur"), "salen el más al norte y el más al sur");
+      ok(/Más veces con\s*María\s*3 paradores/.test(t), "«Más veces con» junta María y maría: " + t.replace(/\s+/g, " ").slice(-90));
+      ok((await pg.$$(".anios li")).length === 2 && (await pg.textContent(".cifras")).includes("Mejor año"), "paradores por año y mejor año");
+      await pg.selectOption("#c-anio", "2024"); await pg.waitForTimeout(150); ok((await pg.textContent(".cifras")).includes("3 parador") && !(await pg.$(".anios")), "al elegir un año salen solo sus sellos: " + (await pg.textContent(".cifras")).replace(/\s+/g, " ").slice(0, 50));
+      await pg.evaluate(() => { window.__comp = []; Object.defineProperty(navigator, "canShare", { value: f => !!(f && f.files && f.files[0] && f.files[0].type === "image/png"), configurable: true });
+        Object.defineProperty(navigator, "share", { value: async d => { window.__comp.push([d.files[0].name, d.files[0].type, d.files[0].size]); }, configurable: true }); });
+      await pg.click("#c-compartir"); await pg.waitForSelector("#tj-compartir:not([disabled])", { timeout: 8000 });
+      ok((await pg.textContent("#tj-compartir")) === "Compartir la tarjeta" && !!(await pg.$(".tarjeta-prev svg")), "la tarjeta se prepara y se ve");
+      await pg.click("#tj-compartir"); await pg.waitForTimeout(300);
+      const c = await pg.evaluate(() => window.__comp[0]); ok(c && /2024\.png$/.test(c[0]) && c[1] === "image/png" && c[2] > 3000, "se comparte un PNG con datos: " + JSON.stringify(c));
+      ok(!(await pg.$("#dlg")), "al compartir se cierra la ventana");
+      await pg.context().close();
+      const v = await pagina(browser, { estado: ESTADO(0) }); await ir(v, "#cifras"); ok(!!(await v.$("#c-marcar")) && !(await v.$("#c-compartir")), "sin sellos, ofrece ponerlos y no hay tarjeta"); await v.context().close(); }
+
+    { // Rincón favorito, lo mejor que comí y top 5
+      const pg = await pagina(browser, { estado: ESTADO(3) }); await ir(pg, "#p/ferrol");
+      await pg.click("#editar"); await pg.fill("#fv-rin", "La terraza"); await pg.fill("#fv-plato", "El pulpo"); await pg.click('button[type="submit"]'); await pg.waitForTimeout(200);
+      ok((await pg.textContent("#caja-visita")).includes("La terraza") && (await pg.textContent("#caja-visita")).includes("El pulpo"), "la ficha enseña el rincón y el plato");
+      await pg.click("#top5"); await pg.waitForTimeout(150); ok((await pg.$$("#dlg [data-pos]")).length === 1, "con el top 5 vacío solo sale el puesto 1");
+      await pg.click('#dlg [data-pos="0"]'); await pg.waitForTimeout(150);
+      let S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))); ok(S.top.join() === "ferrol", "queda en el puesto 1: " + S.top + " / " + await aviso(pg));
+      ok((await pg.textContent("#top5")).includes("Mi nº 1"), "el botón dice «Mi nº 1»");
+      await ir(pg, "#p/gredos"); await pg.click("#top5"); await pg.waitForTimeout(150); ok((await pg.$$("#dlg [data-pos]")).length === 2, "con uno en la lista salen dos puestos");
+      await pg.click('#dlg [data-pos="0"]'); await pg.waitForTimeout(150);
+      S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))); ok(S.top.join() === "gredos,ferrol", "al ponerlo el primero, el otro baja: " + S.top);
+      await ir(pg, "#viajes"); await pg.waitForTimeout(250);
+      const lis = await pg.$$eval(".top5 li", L => L.map(x => x.textContent.replace(/\s+/g, " "))); ok(lis.length === 2 && lis[0].includes("Gredos") && lis[1].includes("Ferrol") && lis[1].includes("La terraza"), "«Mis viajes» enseña el top 5 en orden: " + lis.join(" | "));
+      ok((await pg.textContent("#viajes-lista")).includes("El pulpo"), "y el plato en el viaje");
+      await ir(pg, "#p/gredos"); await pg.click("#top5"); await pg.click("#top-quitar"); await pg.waitForTimeout(150);
+      S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))); ok(S.top.join() === "ferrol", "«Quitar de mi top 5» lo quita: " + S.top);
+      // si se quita el sello de uno del top, no sale
+      await pg.evaluate(() => { delete S.v.ferrol; guardar(); }); ok(await pg.evaluate(() => topValido().length) === 0, "un parador sin sello no cuenta en el top 5");
+      await pg.context().close();
+      // seis candidatos: el sexto no cabe
+      const e = ESTADO(6); e.top = ["ferrol", "gredos", "cadiz", "ronda", "granada"];
+      const p6 = await pagina(browser, { estado: e }); await ir(p6, "#p/cuenca"); await p6.click("#top5"); await p6.waitForTimeout(150);
+      ok((await p6.$$("#dlg [data-pos]")).length === 5 && (await p6.textContent("#dlg")).includes("sale de la lista"), "con 5 ya puestos avisa de que el último sale");
+      await p6.context().close(); }
+
+    { // Próximo parador
+      const iso = d => { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+      const en = k => { const d = new Date(); d.setDate(d.getDate() + k); return iso(d); };
+      const pg = await pagina(browser, { estado: ESTADO(1) }); await ir(pg, "#p/cuenca");
+      ok(!(await pg.$(".proximo")), "sin próximo parador, el inicio no enseña nada");
+      await pg.click("#prox"); await pg.fill("#pr-f", en(10)); await pg.click('#f-prox button[type="submit"]'); await pg.waitForTimeout(200);
+      ok((await pg.textContent("#prox")).includes("✓ Mi próximo parador"), "la ficha marca el próximo parador");
+      await ir(pg, "#inicio"); const t = await pg.textContent(".proximo"); ok(t.includes("Cuenca") && t.includes("Faltan 10 días"), "el inicio cuenta los días: " + t.replace(/\s+/g, " ").slice(0, 120));
+      ok(await pg.$eval('.proximo a[href*="paradores.es"]', a => a.href.startsWith("https://paradores.es/es/")), "hay enlace a paradores.es para reservar");
+      await pg.click("#prox-cambiar"); await pg.fill("#pr-f", en(1)); await pg.click('#f-prox button[type="submit"]'); await pg.waitForTimeout(250);
+      ok((await pg.textContent(".proximo")).includes("¡Es mañana!"), "cambiar la fecha se nota en el inicio");
+      await pg.click("#prox-cambiar"); await pg.fill("#pr-f", en(-3)); await pg.click('#f-prox button[type="submit"]'); await pg.waitForTimeout(250);
+      ok((await pg.textContent(".proximo")).includes("Era hace 3 días") && (await pg.textContent(".proximo")).includes("¿Ya has estado?") && !!(await pg.$("#prox-sello")), "si la fecha pasó, pregunta si ya ha estado");
+      await pg.click("#prox-sello"); await pg.waitForTimeout(300);
+      const S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))); ok(S.v.cuenca && S.v.cuenca.f === en(-3).slice(0, 7), "«Sí, poner el sello» lo pone con el mes de la fecha: " + JSON.stringify(S.v.cuenca));
+      ok(!(await pg.$(".proximo")), "con el sello puesto ya no es el próximo");
+      await pg.context().close();
+      const p2 = await pagina(browser, { estado: ESTADO(1) }); await ir(p2, "#p/cuenca"); await p2.click("#prox"); await p2.click('#f-prox button[type="submit"]'); await p2.waitForTimeout(200); await ir(p2, "#inicio");
+      ok((await p2.textContent(".proximo")).includes("sin fecha todavía") && (await p2.textContent("#prox-cambiar")).includes("Poner la fecha"), "también se puede dejar sin fecha");
+      await p2.click("#prox-cambiar"); await p2.click("#pr-quitar"); await p2.waitForTimeout(250); ok(!(await p2.$(".proximo")), "«Ya no es mi próximo» lo quita");
+      await ir(p2, "#p/ferrol"); ok(!(await p2.$("#prox")), "un parador con sello no ofrece «próximo»");
+      await p2.context().close(); }
+
+    { // Juegos nuevos
+      const pg = await pagina(browser, { estado: ESTADO(0) }); await ir(pg, "#jugar");
+      ok((await pg.$$(".juego-card")).length === 6, "ahora hay seis juegos: " + (await pg.$$(".juego-card")).length);
+      const r = await pg.evaluate(() => { let mal = 0, n = 0; for (let i = 0; i < 100; i++) { const Q = preguntasAntes(); n += Q.length; for (const q of Q) if (q.op.length !== 4 || new Set(q.op).size !== 4 || !q.op.includes(q.ok) || !q.exp || !q.foto) mal++; if (Q.length !== 10) mal++; } return { mal, n }; });
+      ok(r.mal === 0, "«¿Qué era antes?» siempre da 10 preguntas con 4 opciones distintas y explicación: " + JSON.stringify(r));
+      await ir(pg, "#juego/antes"); ok(!!(await pg.$(".q-foto")) && (await pg.textContent(".pregunta")).includes("antes de ser parador"), "sale foto y pregunta");
+      const t0 = await pg.evaluate(() => { const q = juegoActivo.Q[0]; return q.ok; });
+      await pg.click(`.respuestas button[data-o="${t0}"]`); await pg.waitForTimeout(150);
+      ok((await pg.textContent("#fb")).includes("¡Muy bien!") && /Parador|parador/.test(await pg.textContent(".fb-exp")), "acertar enseña qué era el edificio: " + (await pg.textContent("#fb")).slice(0, 100));
+      await ir(pg, "#juego/detalle"); ok(!!(await pg.$("#detalle")) && !(await pg.$("#detalle.entera")), "«Un detalle» enseña un trozo ampliado");
+      const esc0 = await pg.$eval("#detalle img", i => getComputedStyle(i).transform); ok(esc0 !== "none", "la foto está ampliada: " + esc0);
+      const z0 = await pg.$eval("#detalle", e => e.style.getPropertyValue("--zx") + "," + e.style.getPropertyValue("--zy"));
+      let cambio = false; for (let i = 0; i < 6 && !cambio; i++) { await pg.click("#otro-trozo"); cambio = (await pg.$eval("#detalle", e => e.style.getPropertyValue("--zx") + "," + e.style.getPropertyValue("--zy"))) !== z0; }
+      ok(cambio, "«Ver otro trozo» cambia el trozo");
+      const ok1 = await pg.evaluate(() => juegoActivo.Q[0].ok); await pg.click(`.respuestas button[data-o="${ok1}"]`); await pg.waitForTimeout(200);
+      ok(!!(await pg.$("#detalle.entera")) && (await pg.$eval("#otro-caja", e => e.hidden)), "al responder se ve la foto entera y desaparece «Ver otro trozo»");
+      await pg.context().close(); }
   } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
   await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });
   console.log(`navegador: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

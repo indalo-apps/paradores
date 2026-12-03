@@ -23,6 +23,11 @@ const tipos = new Set([...app.match(/const TIPO_IC\s*=\s*\{([\s\S]*?)\n\};?/)[1]
 ok(D.every(p => tipos.has(p.tipo)), "todos los tipos tienen icono");
 const ccaa = new Set([...app.match(/const CCAA_ORDEN = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]));
 ok(D.every(p => ccaa.has(p.ccaa)), "todas las comunidades salen en el pasaporte");
+// Medallas y juego «¿Qué era antes?»: todos los tipos de edificio deben tener grupo y respuesta
+const cubiertos = new Set([...app.match(/const GRUPOS_TIPO = \[([\s\S]*?)\n\];/)[1].matchAll(/\[("[a-z]+"(?:, "[a-z]+")*)\]/g)].flatMap(m => [...m[1].matchAll(/"([a-z]+)"/g)].map(x => x[1])));
+ok(D.every(p => cubiertos.has(p.tipo)), "todos los tipos de edificio están en alguna colección de medallas: " + [...new Set(D.map(p => p.tipo))].filter(t => !cubiertos.has(t)));
+const antesTipos = new Set([...app.match(/const ANTES = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): "/g)].map(m => m[1]));
+ok(D.every(p => p.tipo === "edificio" || antesTipos.has(p.tipo)), "todos los tipos tienen respuesta en «¿Qué era antes?»");
 const H = JSON.parse(leer("datos/historias.json"));
 for (const [id, h] of Object.entries(H)){
   ok(ids.includes(id), "historia de un parador que no existe: " + id);
