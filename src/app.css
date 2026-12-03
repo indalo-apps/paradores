@@ -90,10 +90,13 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .sellos{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
 .sello-btn{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 2px;border-radius:16px;min-width:0}
 .sello-btn svg{width:100%;max-width:120px;height:auto;display:block}
-.sello-w{display:grid;position:relative}
+.sello-w{display:grid;position:relative;grid-template-columns:100%}
+.visita .sello-w{flex:none;width:112px;height:112px}
+.visita .sello-w svg{width:100%;height:100%}
+.lista .mini .sello-w{width:100%}
 .sello-w>*{grid-area:1/1}
 .sello-btn .sello-w{width:100%;max-width:120px}
-.foto-sello{width:70%;height:70%;place-self:center;border-radius:50%;object-fit:cover;background:var(--linea)}
+.foto-sello{width:70%;height:auto;aspect-ratio:1;place-self:center;border-radius:50%;object-fit:cover;background:var(--linea)}
 .sello-w.sin-img .foto-sello{display:none}
 .sello-w:not(.sin-img) .ic-tipo{display:none}
 .sello-btn .sn{font-weight:600;font-size:.88em;line-height:1.2;text-align:center;overflow-wrap:anywhere}
