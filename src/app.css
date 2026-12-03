@@ -277,3 +277,6 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
   .grupo{position:static;background:none}
   .viaje{border:0!important;break-inside:avoid;box-shadow:none}
 }
+
+.historia p{margin:0 0 10px;line-height:1.55}
+.historia a{color:inherit;text-decoration:underline;text-underline-offset:3px}

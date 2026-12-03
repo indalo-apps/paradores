@@ -432,6 +432,7 @@ function pintarFicha(m, p){
       : `<div class="sin-foto"><div>${sello(p, {forzar: false})}<p>Todavía no hay fotos libres de este parador. Puedes ver las suyas en la web de Paradores.</p></div></div>`}
     <dl class="datos"><dt>Edificio</dt><dd>${esc(p.ed)}</dd>
       <dt>${p.abierto ? "Parador desde" : "Apertura"}</dt><dd>${p.abierto ? p.anio : "Aún no ha abierto"}</dd></dl>
+    ${p.hist ? `<div class="caja historia"><h2>Su historia</h2><p>${esc(p.hist.t)}</p><p class="ayuda">Resumen de lo que cuenta Paradores de Turismo en <a href="${esc(p.hist.f)}" target="_blank" rel="noopener">su web oficial</a><span class="sr-only"> (se abre fuera de la app)</span>.</p></div>` : ""}
     <div class="caja" id="caja-visita"></div>
     <div class="caja"><h2>Mis fotos</h2><div id="mis-fotos" class="mis-fotos"></div>
       <label class="btn btn-2 btn-ancho" for="subir-fotos">${ico("foto")}Añadir fotos mías</label>

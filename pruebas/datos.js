@@ -23,6 +23,12 @@ const tipos = new Set([...app.match(/const TIPO_IC\s*=\s*\{([\s\S]*?)\n\};?/)[1]
 ok(D.every(p => tipos.has(p.tipo)), "todos los tipos tienen icono");
 const ccaa = new Set([...app.match(/const CCAA_ORDEN = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]));
 ok(D.every(p => ccaa.has(p.ccaa)), "todas las comunidades salen en el pasaporte");
+const H = JSON.parse(leer("datos/historias.json"));
+for (const [id, h] of Object.entries(H)){
+  ok(ids.includes(id), "historia de un parador que no existe: " + id);
+  ok(h.t && h.t.length > 150 && h.t.length < 900, id + ": la historia debe tener entre 150 y 900 letras");
+  ok(/^https:\/\/paradores\.es\//.test(h.f || ""), id + ": la fuente debe ser paradores.es");
+}
 const fn = D.flatMap(p => p.fotos.map(f => f.f)); ok(new Set(fn).size === fn.length, "fotos repetidas");
 
 // Versiones y construcción
