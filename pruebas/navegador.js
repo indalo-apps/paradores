@@ -224,7 +224,8 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.click('.foto-btn[data-i="0"]'); await pg.waitForTimeout(200); ok(!!(await pg.$(".dlg .foto-grande")) && (await pg.textContent(".dlg-c")).includes("Foto 1 de 4"), "tocar la foto la abre a pantalla completa");
       await pg.click("#v-sig"); await pg.waitForTimeout(150); ok((await pg.textContent(".dlg-c")).includes("Foto 2 de 4"), "en la foto grande, «Siguiente» funciona");
       await pg.click(".dlg-c >> text=Cerrar"); ok(!(await pg.$(".dlg")), "se cierra");
-      ok((await pg.$$eval(".enlaces a.btn-3", L => L.length)) === 2, "«Ver en la web» y «Cómo llegar» son enlaces discretos");
+      ok((await pg.$$eval(".enlaces a.btn-3", L => L.length)) === 3, "«Ver en la web», «Cómo llegar» y «Ver en Google Maps» son enlaces discretos");
+      ok(((await pg.$eval('.enlaces a[href*="google.com/maps"]', e => e.href)) || "").includes("query=Parador%20de%20Ferrol"), "el enlace de Google Maps busca el parador por su nombre");
       await pg.context().close(); }
     { // ¿Te acuerdas? bloqueado: dice cuántos faltan y lleva a poner sellos
       const pg = await pagina(browser, { estado: ESTADO(1) }); await ir(pg, "#jugar");

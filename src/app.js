@@ -45,6 +45,10 @@ function haceFaltaCopia(){
 }
 const CORREO = "bufete@abogadosmoreno.com";
 function titulo(p){ return /^(Castillo|Casa|Costa)\b/.test(p.nom) ? "Parador " + p.nom : "Parador de " + p.nom; }
+function urlGoogleMaps(p){
+  const q = p.abierto ? titulo(p) + ", " + p.prov : p.lat + "," + p.lon;
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+}
 function fechaTexto(f){
   if (!f) return "";
   const [a, m] = f.split("-");
@@ -442,6 +446,7 @@ function pintarFicha(m, p){
       <button type="button" class="btn btn-2" id="quiero" aria-pressed="${!!S.quiero[p.id]}">${ico("corazon")}${S.quiero[p.id] ? "✓ En «Quiero ir»" : "Quiero ir"}</button>
       ${p.web ? `<a class="btn btn-3" href="https://paradores.es/es/${p.web}" target="_blank" rel="noopener">${ico("web")}Ver en la web de Paradores<span class="sr-only"> (se abre fuera de la app)</span></a>` : ""}
       <a class="btn btn-3" href="https://maps.apple.com/?q=${encodeURIComponent(titulo(p))}&ll=${p.lat},${p.lon}" target="_blank" rel="noopener">${ico("ruta")}Cómo llegar<span class="sr-only"> (abre Mapas)</span></a>
+      <a class="btn btn-3" href="${urlGoogleMaps(p)}" target="_blank" rel="noopener">${ico("ruta")}Ver en Google Maps<span class="sr-only"> (se abre fuera de la app)</span></a>
     </div>
   </section>`;
   cajaVisita(p);
@@ -819,7 +824,7 @@ function abrirAjustes(){
   $("#aj-recuperar").onchange = e => recuperarCopia(e.target.files[0]);
   $("#aj-bajar").onclick = bajarFotos;
   const ins = $("#aj-instalar"); if (ins) ins.onclick = () => { cerrarVentana(); IK.abrirInstalar(); };
-  $("#aj-priv").onclick = () => ventana(`<h2>Privacidad</h2><p>Esta app no recoge ningún dato. No hay cuentas, ni publicidad, ni estadísticas.</p><p>Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Las fotos de los paradores se cargan desde Wikimedia Commons, y los enlaces llevan a la web de Paradores y a Mapas.</p><p>Si me escribes por correo, usaré tu dirección solo para contestarte.</p><div class="acciones"><button type="button" class="btn btn-1" data-cierra>Entendido</button></div>`, "Privacidad");
+  $("#aj-priv").onclick = () => ventana(`<h2>Privacidad</h2><p>Esta app no recoge ningún dato. No hay cuentas, ni publicidad, ni estadísticas.</p><p>Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Las fotos de los paradores se cargan desde Wikimedia Commons, y los enlaces llevan a la web de Paradores, a Mapas de Apple y a Google Maps.</p><p>Si me escribes por correo, usaré tu dirección solo para contestarte.</p><div class="acciones"><button type="button" class="btn btn-1" data-cierra>Entendido</button></div>`, "Privacidad");
   $("#aj-buscar").onclick = e => IK.buscar(e.currentTarget, $("#aj-ver"));
   $("#aj-nov").onclick = () => verNovedades(null);
 }
