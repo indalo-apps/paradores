@@ -7,6 +7,7 @@ const NOV = JSON.parse(leer("src/novedades.json"));
 const D = JSON.parse(leer("datos/paradores.json"));
 for (const p of D) for (const f of p.fotos){ const md5 = crypto.createHash("md5").update(f.f.replace(/ /g, "_")).digest("hex"); f.h = md5[0] + "/" + md5.slice(0, 2); }
 const M = JSON.parse(leer("datos/mapa.json"));
+if (leer("src/app.js").includes("PENDIENTE@") && !process.argv.includes("--permitir-pendiente")){ console.error("Falta poner el correo de contacto (CORREO en src/app.js)."); process.exit(2); }
 const html = leer("src/plantilla.html")
   .replace("@CSS@", () => leer("src/kit.css") + "\n" + leer("src/app.css"))
   .replace("@JS@", () => leer("src/kit.js") + "\n" + leer("src/app.js"))

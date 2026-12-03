@@ -1,0 +1,166 @@
+// Pruebas en el navegador: pantallas, accesibilidad (axe), tamaños, copias de seguridad, fotos y juegos.
+// Uso: node pruebas/navegador.js   (hace falta `npm install` y Chromium de Playwright)
+const fs = require("fs"), os = require("os"), path = require("path"), http = require("http"), { execFileSync } = require("child_process");
+let chromium; try { ({ chromium } = require("playwright")); } catch(e){ ({ chromium } = require(path.join(process.env.NODE_PATH || "/opt/npm-tools/node_modules", "playwright"))); }
+const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+const RAIZ = path.join(__dirname, "..");
+
+// Copia del proyecto, construida aunque el correo siga pendiente, para no tocar index.html
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "paradores-"));
+for (const f of fs.readdirSync(RAIZ)) if (!["node_modules", ".git"].includes(f)) fs.cpSync(path.join(RAIZ, f), path.join(TMP, f), { recursive: true });
+execFileSync("node", [path.join(TMP, "herramientas/construir.js"), "--permitir-pendiente"], { stdio: "pipe" });
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split("?")[0]); const f = path.join(TMP, u === "/" ? "index.html" : u);
+  fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); r.end(b); } }); });
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+let mal = 0, bien = 0; const ok = (c, t) => { if (c) bien++; else { mal++; console.log("  ✗ " + t); } };
+const ESTADO = n => ({ nombre: "Ana", quiero: {}, rec: {}, v: Object.fromEntries(["ferrol", "gredos", "cadiz", "ronda", "granada", "cuenca"].slice(0, n).map((id, i) => [id, { f: "2024-0" + (i + 1), con: i % 2 ? "Juan" : "María", nota: "Una nota", t: Date.now() - i * 1000 }])) });
+
+async function pagina(browser, { vp = { width: 390, height: 844 }, tema = "light", estado = null, pref = null } = {}){
+  const ctx = await browser.newContext({ viewport: vp, colorScheme: tema, serviceWorkers: "block", acceptDownloads: true });
+  await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }));
+  await ctx.addInitScript(([e, p]) => { if (e && !localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); if (p && !localStorage.getItem("paradores-pref")) localStorage.setItem("paradores-pref", JSON.stringify(p)); }, [estado, pref]);
+  const pg = await ctx.newPage(); pg.errores = [];
+  pg.on("pageerror", e => pg.errores.push(e.message)); pg.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) pg.errores.push(m.text()); });
+  await pg.goto(`http://127.0.0.1:${srv.address().port}/#inicio`); await pg.waitForSelector("h1");
+  return pg;
+}
+const ir = async (pg, h) => { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(250); };
+const aviso = pg => pg.$eval("#aviso-vivo", e => e.textContent).catch(() => "");
+const fotosBD = pg => pg.evaluate(() => new Promise(ok => { const r = indexedDB.open("paradores", 1); r.onsuccess = () => { const q = r.result.transaction("fotos").objectStore("fotos").getAll(); q.onsuccess = () => ok(q.result.map(f => ({ pid: f.pid, ok: f.b instanceof Blob && f.b.size > 0 }))); }; r.onupgradeneeded = () => r.result.createObjectStore("fotos", { keyPath: "k", autoIncrement: true }).createIndex("pid", "pid"); }));
+const ponerFotosBD = (pg, L) => pg.evaluate(L => new Promise(async ok => {
+  const jpg = await new Promise(r => { const c = document.createElement("canvas"); c.width = c.height = 8; c.getContext("2d").fillRect(0, 0, 8, 8); c.toBlob(r, "image/jpeg"); });
+  const r = indexedDB.open("paradores", 1); r.onupgradeneeded = () => r.result.createObjectStore("fotos", { keyPath: "k", autoIncrement: true }).createIndex("pid", "pid");
+  r.onsuccess = () => { const t = r.result.transaction("fotos", "readwrite"); L.forEach(x => t.objectStore("fotos").add({ pid: x.pid, fecha: 1, b: x.malo ? null : jpg })); t.oncomplete = ok; }; }), L);
+
+const lum = ([r, g, b]) => { const f = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+
+(async () => {
+  await new Promise(r => srv.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    // 1. Pantallas: sin errores, axe, tamaños, desbordes, en claro y oscuro y en dos móviles
+    for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }]) for (const tema of ["light", "dark"]) {
+      const et = `${vp.width}×${vp.height} ${tema}`;
+      const pg = await pagina(browser, { vp, tema, estado: ESTADO(4) });
+      await pg.addScriptTag({ content: AXE });
+      const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#juego/parejas", "parejas"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
+      for (const [h, nombre] of [...pantallas, ["ajustes", "ajustes"], ["form", "formulario del sello"]]) {
+        if (h === "ajustes"){ await ir(pg, "#inicio"); await pg.click("#abrir-ajustes"); }
+        else if (h === "form"){ await pg.keyboard.press("Escape"); await ir(pg, "#p/cuenca"); await pg.click("#poner"); }
+        else await ir(pg, h);
+        await pg.waitForTimeout(200);
+        const r = await pg.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] })).violations.map(v => v.id + " (" + v.nodes.length + "): " + v.nodes[0].target.join(" ")));
+        ok(!r.length, `axe en ${nombre} [${et}]: ${r.join(" | ")}`);
+        const peq = await pg.evaluate(() => [...document.querySelectorAll("button, input:not([type=file]), select, textarea, label.btn, a.btn")].filter(e => !e.closest(".sr-only") && !e.classList.contains("sr-only") && e.offsetParent !== null).map(e => [e, e.getBoundingClientRect()]).filter(([e, b]) => (b.width < 43.5 || b.height < 43.5) && b.width > 0).map(([e, b]) => (e.id || e.className || e.tagName) + " " + Math.round(b.width) + "×" + Math.round(b.height)));
+        ok(!peq.length, `tamaños < 44 px en ${nombre} [${et}]: ${peq.slice(0, 4).join(", ")}`);
+        const anc = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        ok(anc <= 1, `se sale por los lados en ${nombre} [${et}]: ${anc}px`);
+      }
+      ok(!pg.errores.length, `errores de JavaScript [${et}]: ${pg.errores.join(" | ")}`);
+      await pg.context().close();
+    }
+
+    // 2. Letra muy grande: nada se sale
+    { const pg = await pagina(browser, { vp: { width: 375, height: 667 }, estado: ESTADO(4), pref: { letra: "muy", tema: "auto" } });
+      for (const h of ["#inicio", "#pasaporte", "#jugar", "#p/ferrol", "#juego/foto"]){ await ir(pg, h); const a = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(a <= 1, `letra muy grande se sale en ${h}: ${a}px`); }
+      await pg.context().close(); }
+
+    // 3. Logotipo y fotos con CORS
+    { const pg = await pagina(browser); const l = await pg.$eval(".logo-p img", i => i.complete && i.naturalWidth > 0); ok(l, "se ve el logotipo en el inicio");
+      await ir(pg, "#p/ferrol"); await pg.waitForTimeout(400);
+      const f = await pg.$$eval(".fotos img", L => L.map(i => i.crossOrigin + ":" + (i.complete && i.naturalWidth > 0))); ok(f.length > 0 && f.every(x => x === "anonymous:true"), "las fotos se piden con CORS y cargan: " + f.join(","));
+      await pg.click("#abrir-ajustes"); ok((await pg.textContent(".dlg-c")).includes("se usa con su autorización"), "Ajustes dice que el logotipo se usa con autorización");
+      const mail = await pg.$eval('a[href^="mailto:"]', a => a.href); ok(/mailto:.+@.+\?subject=Mis%20Paradores%201\./.test(mail), "el contacto es un mailto: " + mail);
+      ok(!(await pg.content()).includes("github.com/indalo-apps/paradores/issues"), "ya no hay enlace a GitHub issues");
+      await pg.context().close(); }
+
+    // 4. Contraste de los bordes de los controles (WCAG 1.4.11: 3:1)
+    for (const tema of ["light", "dark"]) {
+      const pg = await pagina(browser, { tema, estado: ESTADO(4) });
+      const medir = sel => pg.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const col = s => { const m = s.match(/[\d.]+/g).map(Number); return m.slice(0, 3).concat(m[3] ?? 1); };
+        const fondo = el => { for (let x = el; x; x = x.parentElement){ const c = col(getComputedStyle(x).backgroundColor); if (c[3] > .9) return c; } return col(getComputedStyle(document.body).backgroundColor); };
+        return { borde: col(getComputedStyle(e).borderTopColor), fondo: fondo(e.parentElement) }; }, sel);
+      const lista = [["#inicio", ".menu-grande button"], ["#pasaporte", ".filtros button"], ["#pasaporte", ".buscar"], ["#mapa", ".mapa-zoom button"], ["#jugar", ".juego-card"], ["#juego/foto", ".respuestas button"]];
+      for (const [h, sel] of lista){ await ir(pg, h); const m = await medir(sel); ok(m && cr(m.borde, m.fondo) >= 3, `borde de ${sel} [${tema}]: ${m ? cr(m.borde, m.fondo).toFixed(2) : "no está"}:1`); }
+      await ir(pg, "#p/cuenca"); await pg.click("#poner"); const m = await medir(".campo input"); ok(m && cr(m.borde, m.fondo) >= 3, `borde de los campos [${tema}]: ${m ? cr(m.borde, m.fondo).toFixed(2) : "no está"}:1`);
+      await pg.keyboard.press("Escape"); await pg.click("#abrir-ajustes"); const o = await medir(".opciones button"); ok(o && cr(o.borde, o.fondo) >= 3, `borde de los botones de Ajustes [${tema}]: ${o ? cr(o.borde, o.fondo).toFixed(2) : "no está"}:1`);
+      await pg.context().close();
+    }
+
+    // 5. Recuperar una copia: valida antes y no estropea nada si falla
+    const subirCopia = async (pg, obj) => { await pg.click("#abrir-ajustes"); await pg.setInputFiles("#aj-recuperar", { name: "copia.json", mimeType: "application/json", buffer: Buffer.from(typeof obj === "string" ? obj : JSON.stringify(obj)) }); await pg.waitForTimeout(300); };
+    const jpgB64 = pg => pg.evaluate(async () => (await new Promise(r => { const c = document.createElement("canvas"); c.width = c.height = 8; c.getContext("2d").fillRect(0, 0, 8, 8); c.toBlob(r, "image/jpeg"); }).then(b => new Promise(o => { const f = new FileReader(); f.onload = () => o(f.result.split(",")[1]); f.readAsDataURL(b); }))));
+    { const pg = await pagina(browser, { estado: ESTADO(2) }); await ponerFotosBD(pg, [{ pid: "ferrol" }]);
+      await subirCopia(pg, "esto no es json"); ok((await pg.textContent("#aj-msg")).includes("no es una copia"), "rechaza un archivo que no es JSON");
+      ok(Object.keys(JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))).v).length === 2 && (await fotosBD(pg)).length === 1, "tras rechazarlo, todo sigue igual");
+      await pg.setInputFiles("#aj-recuperar", { name: "c.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "otra" })) }); await pg.waitForTimeout(200);
+      ok((await pg.textContent("#aj-msg")).includes("no es una copia"), "rechaza una copia de otra app");
+      await pg.context().close(); }
+    { const pg = await pagina(browser, { estado: ESTADO(1) }); const j = await jpgB64(pg);
+      const copia = { app: "paradores", version: "1.0", fecha: new Date().toISOString(), datos: { nombre: "Ana", v: { ferrol: { f: "2024-05", con: "Juan", nota: "Bonito", t: 5 }, gredos: { f: "malo", con: 7, nota: null }, noexiste: { f: "2020" }, cadiz: "x" }, quiero: { ronda: 1, noexiste: 1 }, rec: { foto: "7 de 10", parejas: "<script>", otro: "9 de 9" }, extra: "x" },
+        fotos: [{ pid: "ferrol", fecha: 1, jpg: j }, { pid: "ferrol", fecha: 2, jpg: "AAAA" }, { pid: "noexiste", fecha: 3, jpg: j }, { pid: "gredos", fecha: 4, jpg: j }] };
+      await subirCopia(pg, copia); ok((await pg.textContent(".dlg-c")).includes("tiene 2 sellos y 4 fotos"), "cuenta sellos válidos: " + (await pg.textContent(".dlg-c")).slice(0, 120));
+      await pg.click("#si-rec"); await pg.waitForTimeout(500);
+      const S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1")));
+      ok(Object.keys(S.v).sort().join() === "ferrol,gredos", "solo quedan sellos de paradores que existen: " + Object.keys(S.v));
+      ok(S.v.gredos.f === "" && S.v.gredos.con === "" && S.v.ferrol.f === "2024-05", "se limpian los campos mal formados");
+      ok(Object.keys(S.quiero).join() === "ronda" && S.rec.foto === "7 de 10" && !S.rec.parejas && !S.rec.otro && !S.extra, "se limpian «quiero ir», récords y campos sobrantes");
+      const fb = await fotosBD(pg); ok(fb.length === 2 && fb.every(f => f.ok), "solo se guardan las fotos buenas: " + JSON.stringify(fb));
+      ok((await aviso(pg)).includes("2 fotos no se pudieron leer"), "avisa de las fotos que no se pudieron leer: " + await aviso(pg));
+      ok(!!(await pg.evaluate(() => localStorage.getItem("paradores-v1-antes"))), "guarda lo anterior por si hay que volver atrás");
+      await pg.context().close(); }
+    { const pg = await pagina(browser, { estado: ESTADO(2) }); const j = await jpgB64(pg); await ponerFotosBD(pg, [{ pid: "ferrol" }, { pid: "cadiz" }]);
+      await subirCopia(pg, { app: "paradores", fecha: new Date().toISOString(), datos: { v: { gredos: { f: "2021" } } }, fotos: [{ pid: "gredos", fecha: 1, jpg: j }] });
+      await pg.evaluate(() => { IDBObjectStore.prototype.add = function(){ throw new Error("fallo de prueba"); }; });   // el iPhone se queda sin espacio, por ejemplo
+      await pg.click("#si-rec"); await pg.waitForTimeout(500);
+      const S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1")));
+      ok(Object.keys(S.v).join() === "ferrol,gredos" || Object.keys(S.v).sort().join() === "ferrol,gredos", "si falla, los sellos de antes siguen: " + Object.keys(S.v));
+      await pg.evaluate(() => { delete IDBObjectStore.prototype.add; });
+      const fb = await fotosBD(pg); ok(fb.length === 2, "si falla, las fotos de antes siguen: " + JSON.stringify(fb));
+      ok((await aviso(pg)).includes("No se ha cambiado nada"), "avisa de que no se ha cambiado nada: " + await aviso(pg));
+      await pg.context().close(); }
+
+    // 6. Fotos propias
+    { const pg = await pagina(browser); await ir(pg, "#p/ferrol");
+      await pg.evaluate(() => { window.__tb = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function(cb){ cb(null); }; });
+      await pg.setInputFiles("#subir-fotos", { name: "f.png", mimeType: "image/png", buffer: PNG }); await pg.waitForTimeout(500);
+      ok((await aviso(pg)).includes("No se ha podido guardar"), "si el iPhone no puede reducir la foto, lo dice: " + await aviso(pg)); ok((await fotosBD(pg)).length === 0, "no se guarda una foto nula");
+      await pg.evaluate(() => { HTMLCanvasElement.prototype.toBlob = window.__tb; });
+      await pg.setInputFiles("#subir-fotos", { name: "f.png", mimeType: "image/png", buffer: PNG }); await pg.waitForTimeout(500);
+      ok((await fotosBD(pg)).length === 1 && (await pg.$$("#mis-fotos button")).length === 1, "una foto buena se guarda y se ve");
+      await ponerFotosBD(pg, [{ pid: "ferrol", malo: true }]); await ir(pg, "#inicio"); await ir(pg, "#p/ferrol"); await pg.waitForTimeout(400);
+      ok((await pg.$$("#mis-fotos button")).length === 1, "una foto estropeada no rompe la galería");
+      ok((await fotosBD(pg)).every(f => f.ok), "la foto estropeada se limpia");
+      await pg.context().close(); }
+
+    // 7. «¿A cuál fuiste antes?» solo cuando el orden está claro; el juego se abre con 3 sellos
+    { const e = ESTADO(3); e.v.ferrol.f = "2024"; e.v.gredos.f = "2024-03"; e.v.cadiz.f = "2023-06";
+      const pg = await pagina(browser, { estado: e });
+      const r = await pg.evaluate(() => { let malas = 0, conCadiz = 0, total = 0; for (let i = 0; i < 300; i++) for (const q of preguntasRecuerdos()) if (q.t.startsWith("¿A cuál")){ total++; const ids = q.op.map(o => o).join("|"); if (ids.includes("Ferrol") && ids.includes("Gredos")) malas++; if (ids.includes("Cádiz")) conCadiz++; } return { malas, conCadiz, total }; });
+      ok(r.malas === 0 && r.conCadiz > 0, "no pregunta «antes» entre 2024 y 2024-03 (y sí con 2023): " + JSON.stringify(r));
+      await ir(pg, "#jugar"); ok((await pg.getAttribute('.juego-card[data-ir="#juego/recuerdos"]', "aria-disabled")) === null, "con 3 sellos se abre «¿Te acuerdas?»");
+      await ir(pg, "#juego/recuerdos"); ok((await pg.$$(".respuestas button")).length >= 2, "salen preguntas");
+      await pg.context().close();
+      const p2 = await pagina(browser, { estado: ESTADO(2) }); await ir(p2, "#jugar");
+      ok((await p2.getAttribute('.juego-card[data-ir="#juego/recuerdos"]', "aria-disabled")) === "true", "con 2 sellos sigue bloqueado"); await p2.context().close(); }
+
+    // 8. Copia de seguridad: recordatorio y archivo
+    { const pg = await pagina(browser, { estado: ESTADO(4) });
+      ok(!!(await pg.$("#ir-copia")), "con 4 sellos y sin copia, el inicio recuerda hacerla");
+      await ponerFotosBD(pg, [{ pid: "ferrol" }, { pid: "gredos" }, { pid: "ferrol", malo: true }]);
+      await pg.evaluate(() => Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }));
+      await pg.click("#ir-copia"); await pg.waitForTimeout(200);
+      ok((await pg.evaluate(() => document.activeElement.id)) === "aj-copia", "el recordatorio lleva al botón de la copia");
+      const [d] = await Promise.all([pg.waitForEvent("download"), pg.click("#aj-copia")]);
+      const J = JSON.parse(fs.readFileSync(await d.path(), "utf8"));
+      ok(J.app === "paradores" && J.fotos.length === 2 && Object.keys(J.datos.v).length === 4, "el archivo trae 4 sellos y 2 fotos (sin la estropeada): " + J.fotos.length);
+      await pg.waitForTimeout(300); ok(!!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "se apunta cuándo se hizo la copia");
+      await pg.keyboard.press("Escape"); await ir(pg, "#pasaporte"); await ir(pg, "#inicio"); ok(!(await pg.$("#ir-copia")), "después de la copia ya no insiste");
+      await pg.context().close(); }
+  } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
+  await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });
+  console.log(`navegador: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);
+})();

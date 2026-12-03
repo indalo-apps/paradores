@@ -2,11 +2,16 @@
 // Service worker de Mis Paradores: permite usarla sin conexión.
 // Al subir una versión nueva, cambia el nombre de la caché y se borra la anterior.
 // Las fotos de los paradores (Wikimedia Commons) van en otra caché que no se borra al actualizar.
-const CACHE = "paradores-1.0";
-const FOTOS = "paradores-fotos";
-const PRECACHE = ["./", "index.html", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-152.png", "icon-167.png", "icon-maskable-512.png", "favicon-32.png"];
+// Solo se guardan las respuestas buenas (r.ok): un error de Wikimedia (429, 404…) no se queda guardado.
+const CACHE = "paradores-1.1";
+const FOTOS = "paradores-fotos-2";
+const PRECACHE = ["./", "index.html", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-152.png", "icon-167.png", "icon-maskable-512.png", "favicon-32.png", "logo-paradores.svg"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => c.add(new Request(u, { mode: "same-origin" })).catch(() => {})))));
+  // La página es imprescindible: si no llega, la instalación falla y se reintenta más tarde
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await c.add(new Request("index.html", { cache: "reload" }));
+    await Promise.all(PRECACHE.map(u => c.add(new Request(u, { mode: "same-origin" })).catch(() => {})));
+  }));
   self.skipWaiting();
 });
 self.addEventListener("activate", e => {
@@ -24,12 +29,12 @@ self.addEventListener("fetch", e => {
       .catch(() => caches.match("index.html").then(r => r || caches.match("./"))));
     return;
   }
-  // Fotos de Wikimedia Commons: primero la copia guardada
+  // Fotos de Wikimedia Commons: primero la copia guardada. Se piden con CORS (crossorigin) para ver si la respuesta es buena
   if (url.hostname === "upload.wikimedia.org") {
     e.respondWith(caches.open(FOTOS).then(c => c.match(req.url).then(hit => hit || fetch(req).then(r => {
-      if (r && (r.ok || r.type === "opaque")) c.put(req.url, r.clone());
+      if (r && r.ok && r.type === "cors") c.put(req.url, r.clone()).catch(() => {});
       return r;
-    }))));
+    }))).catch(() => Response.error()));
     return;
   }
   // Lo demás (iconos): primero la copia guardada y, si no está, la red

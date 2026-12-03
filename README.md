@@ -9,7 +9,8 @@ Publicada en **https://indalo-apps.github.io/paradores/**
 1. Cambiar el código en `src/` (los datos en `datos/`, que se generan con `herramientas/datos.py` y `herramientas/mapa.mjs`).
 2. Poner el número nuevo en `src/version.txt` y una entrada en `src/novedades.json`.
 3. `node herramientas/construir.js` (hace `index.html` y pone la versión en `CACHE` de `sw.js`).
-4. Commit que empiece por la versión (`v1.1: …`) y subir.
+4. `npm install` (una vez) y `npm test`: pruebas de los datos, del service worker y del navegador (axe en claro y oscuro, tamaños, copias de seguridad, fotos y juegos).
+5. Commit que empiece por la versión (`v1.1: …`) y subir.
 
 ## Autores
 
@@ -17,7 +18,8 @@ Carlos Moreno Otto, para Ana Otto.
 
 ## Fuentes
 
-- Fotos: Wikimedia Commons. Casi todas fueron cedidas por **Paradores de Turismo de España** con licencia CC BY-SA 4.0; el autor y la licencia de cada una salen debajo de la foto y en Ajustes.
+- Fotos: Wikimedia Commons. Casi todas fueron cedidas por **Paradores de Turismo de España** con licencia CC BY-SA 4.0; el autor y la licencia de cada una salen junto a la foto y en Ajustes.
+- Logotipo: Paradores de Turismo de España, usado con su autorización (`logo-paradores.svg`, versión vectorial de Wikimedia Commons).
 - Lista de paradores y enlaces: paradores.es (diciembre de 2026).
 - Mapa: provincias y comunidades del IGN (es-atlas), el mismo que usa el Atlas.
 
@@ -27,4 +29,4 @@ Todos los derechos reservados (ver `LICENSE`). Uso personal gratuito.
 
 ## Aviso
 
-Esta app no es de Paradores de Turismo de España ni tiene relación con la cadena. Puede contener errores; la información fiable está en paradores.es.
+Esta app es un pasaporte personal y no es la aplicación oficial de Paradores de Turismo de España. Puede contener errores; la información fiable está en paradores.es.

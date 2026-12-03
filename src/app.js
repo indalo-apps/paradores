@@ -33,6 +33,17 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", aplicarP
 
 const visitado = p => !!S.v[p.id];
 const nVisitados = () => ABIERTOS.filter(visitado).length;
+// Pide al iPhone que no borre lo guardado (Safari puede limpiar lo de una web que no está instalada)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+const CLAVE_COPIA = "paradores-copia";
+const ultimaCopia = () => store.get(CLAVE_COPIA, null);
+function apuntarCopia(){ store.set(CLAVE_COPIA, {t: Date.now(), n: nVisitados()}); }
+function haceFaltaCopia(){
+  const n = nVisitados(); if (n < 3) return false;
+  const c = ultimaCopia();
+  return !c || Date.now() - c.t > 30 * 864e5 || n - (c.n || 0) >= 5;
+}
+const CORREO = "bufete@abogadosmoreno.com";
 function titulo(p){ return /^(Castillo|Casa|Costa)\b/.test(p.nom) ? "Parador " + p.nom : "Parador de " + p.nom; }
 function fechaTexto(f){
   if (!f) return "";
@@ -52,7 +63,7 @@ function credito(f){
 }
 const fotosDel = p => p.fotos.filter(f => !f.pie);    // fotos del propio parador (no las de su pueblo)
 function imgFoto(f, w, alt, cls = ""){
-  return `<img class="${cls}" src="${fotoUrl(f, w)}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.onerror=null;if(this.src.indexOf('/500px-')<0)this.src=this.src.replace(/\\/\\d+px-/,'/500px-')">`;
+  return `<img class="${cls}" src="${fotoUrl(f, w)}" alt="${esc(alt)}" crossorigin="anonymous" loading="lazy" decoding="async" onerror="this.onerror=null;if(this.src.indexOf('/500px-')<0)this.src=this.src.replace(/\\/\\d+px-/,'/500px-')">`;
 }
 
 /* ---------- Iconos ---------- */
@@ -167,6 +178,7 @@ function pintarInicio(m){
   const s = sueno();
   m.innerHTML = `<section class="pantalla">
     <div id="ik-sitio"></div>
+    <div class="logo-p"><img src="logo-paradores.svg" alt="Paradores, hoteles y restaurantes, 1928" width="150" height="72"></div>
     <h1 class="hola">Hola, ${esc(S.nombre || "Ana")}</h1>
     <p class="sub">Tu pasaporte de Paradores</p>
     <div class="cuenta">
@@ -183,12 +195,15 @@ function pintarInicio(m){
       <button type="button" data-ir="#mapa"><span class="mg-ic">${ico("mapa")}</span><span><b>Mi mapa</b><span>Todos los paradores de España en el mapa</span></span></button>
       <button type="button" data-ir="#jugar"><span class="mg-ic">${ico("dado")}</span><span><b>Jugar</b><span>Adivina paradores y repasa tus viajes</span></span></button>
     </div>
+    ${haceFaltaCopia() ? `<div class="consejo copia"><p><b>Guarda una copia de tus sellos</b><br>${ultimaCopia() ? "Hace tiempo que no haces una." : "Todavía no has hecho ninguna."} Así no se pierden tus recuerdos si cambias de iPhone o se borra la app.</p><button type="button" class="btn btn-2" id="ir-copia">Hacer la copia ahora</button></div>` : ""}
     ${ult.length ? `<div class="seccion"><h2>Tus últimos sellos</h2></div><div class="fila-sellos">${ult.map(p => selloBoton(p, "#inicio")).join("")}</div>` : ""}
     ${s ? `<div class="seccion"><h2>Un parador para soñar</h2></div>
-      <button type="button" class="sueno" data-ir="#p/${s.id}" data-desde="#inicio">${imgFoto(fotosDel(s)[0], 960, "")}<div><b>${esc(titulo(s))}</b><span>${esc(s.prov)} · ${esc(s.ed)}</span></div></button>` : ""}
+      <button type="button" class="sueno" data-ir="#p/${s.id}" data-desde="#inicio">${imgFoto(fotosDel(s)[0], 960, "")}<div><b>${esc(titulo(s))}</b><span>${esc(s.prov)} · ${esc(s.ed)}</span></div></button>
+      <p class="cred-sueno">${credito(fotosDel(s)[0])}</p>` : ""}
     <div class="pie"><button type="button" id="pie-ajustes">Ajustes · Versión ${VERSION} · Novedades</button></div>
   </section>`;
   $("#pie-ajustes").onclick = abrirAjustes;
+  const bc = $("#ir-copia"); if (bc) bc.onclick = () => { abrirAjustes(); const g = $("#aj-copia"); g.scrollIntoView({block: "center"}); g.focus(); };
 }
 
 /* ---------- Pasaporte ---------- */
@@ -399,25 +414,37 @@ async function ponerFoto(o){ const d = await db(); return new Promise((ok, ko) =
 async function borrarFoto(k){ const d = await db(); return new Promise(ok => { const t = d.transaction("fotos", "readwrite"); t.objectStore("fotos").delete(k); t.oncomplete = ok; }); }
 async function borrarTodasFotos(){ const d = await db(); return new Promise(ok => { const t = d.transaction("fotos", "readwrite"); t.objectStore("fotos").clear(); t.oncomplete = ok; }); }
 async function reducir(file){
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+  let bmp; try { bmp = await createImageBitmap(file, {imageOrientation: "from-image"}); } catch(e){ bmp = await createImageBitmap(file); }
+  try {
+    for (const lado of [1600, 1200, 800]){                 // si el iPhone no puede con 1600, prueba más pequeño
+      const k = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      const g = c.getContext("2d"); if (!g) continue;
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+      c.width = c.height = 1;                                // libera memoria
+      if (b && b.size > 0) return b;
+    }
+  } finally { if (bmp.close) bmp.close(); }
+  throw new Error("No se pudo reducir la foto");
 }
+let subiendo = false, copiando = false;
 async function subirFotos(p, files){
   if (!files || !files.length) return;
-  aviso("Guardando fotos…");
-  let n = 0;
-  for (const f of files){ try { const b = await reducir(f); await ponerFoto({pid: p.id, b, fecha: Date.now()}); n++; } catch(e){} }
-  aviso(n ? (n === 1 ? "Foto guardada." : n + " fotos guardadas.") : "No se ha podido guardar la foto.");
+  subiendo = true; aviso("Guardando fotos…");
+  let n = 0, mal = 0;
+  try {
+    for (const f of files){ try { const b = await reducir(f); await ponerFoto({pid: p.id, b, fecha: Date.now()}); n++; } catch(e){ mal++; } }
+  } finally { subiendo = false; }
+  aviso(!n ? "No se ha podido guardar la foto." : (n === 1 ? "Foto guardada." : n + " fotos guardadas.") + (mal ? ` ${mal} no se ${mal === 1 ? "pudo" : "pudieron"} guardar.` : ""));
   $("#subir-fotos").value = ""; pintarMisFotos(p);
 }
 const urls = [];
 async function pintarMisFotos(p){
   const c = $("#mis-fotos"); if (!c) return;
   urls.splice(0).forEach(u => URL.revokeObjectURL(u));
-  const L = await fotosDe(p.id);
+  const todas = await fotosDe(p.id), L = todas.filter(f => f.b instanceof Blob && f.b.size > 0);
+  todas.filter(f => !L.includes(f)).forEach(f => borrarFoto(f.k));   // una foto estropeada no debe romper la galería
   if (!L.length){ c.innerHTML = `<p class="ayuda" style="grid-column:1/-1">Aún no has añadido fotos tuyas de este parador.</p>`; return; }
   c.innerHTML = L.map((f, i) => { const u = URL.createObjectURL(f.b); urls.push(u); return `<button type="button" data-k="${f.k}" aria-label="Ver tu foto ${i + 1}"><img src="${u}" alt=""></button>`; }).join("");
   $$("button", c).forEach((b, i) => b.onclick = () => {
@@ -482,19 +509,24 @@ function preguntasRecuerdos(){
   if (cons.length >= 2) for (const p of vis.filter(p => S.v[p.id].con)){
     Q.push({t: `¿Con quién fuiste al ${titulo(p)}?`, ok: S.v[p.id].con, op: [S.v[p.id].con, ...barajar(cons.filter(c => c !== S.v[p.id].con)).slice(0, 3)], pid: p.id});
   }
-  const fech = vis.filter(p => S.v[p.id].f);
-  for (let i = 0; i < 4 && fech.length >= 2; i++){
-    const [x, y] = barajar(fech); if (S.v[x.id].f === S.v[y.id].f) continue;
-    const pri = S.v[x.id].f < S.v[y.id].f ? x : y;
+  const fech = vis.filter(p => S.v[p.id].f), vistas = new Set();
+  let nAntes = 0;
+  for (let i = 0; i < 16 && nAntes < 4 && fech.length >= 2; i++){
+    const [x, y] = barajar(fech), fx = S.v[x.id].f, fy = S.v[y.id].f, k = [x.id, y.id].sort().join("|");
+    if (vistas.has(k)) continue; vistas.add(k);
+    // el orden está claro si son años distintos o, en el mismo año, los dos tienen mes y es distinto
+    const claro = fx.slice(0, 4) !== fy.slice(0, 4) || (fx.length === 7 && fy.length === 7 && fx !== fy);
+    if (!claro) continue;
+    const pri = fx < fy ? x : y; nAntes++;
     Q.push({t: "¿A cuál de estos dos fuiste antes?", ok: titulo(pri), op: [titulo(x), titulo(y)], pid: pri.id});
   }
   return barajar(Q).slice(0, 10).map(q => Object.assign(q, {op: barajar([...new Set(q.op)])}));
 }
 function pintarJugar(m){
-  const nq = preguntasRecuerdos().length;
+  const nsellos = Object.keys(S.v).filter(id => PID[id]).length;
   m.innerHTML = `<section class="pantalla"><h1>Jugar</h1><p class="sub">Sin prisas: no hay reloj. Elige un juego.</p>
     <div class="juegos">${Object.entries(JUEGOS).map(([k, j]) => {
-      const bloq = k === "recuerdos" && nq < 3;
+      const bloq = k === "recuerdos" && nsellos < 3;
       const rec = S.rec[k];
       return `<button type="button" class="juego-card" data-ir="#juego/${k}" ${bloq ? 'aria-disabled="true"' : ""}><span class="jc-ic">${ico(j.ic)}</span><span><b>${j.nombre}</b><span>${bloq ? "Pon al menos 3 sellos (mejor con fecha y con quién fuiste) para jugar a este." : j.desc}</span>${rec ? `<span>Tu mejor resultado: ${esc(rec)}</span>` : ""}</span></button>`;
     }).join("")}</div></section>`;
@@ -568,9 +600,10 @@ function jugarParejas(m){
     <p class="sub">Toca dos cartas: una foto y un nombre. Si son del mismo parador, se quedan boca arriba.</p>
     <div class="marcador"><span id="pj-int">Intentos: 0</span><span id="pj-hechas">0 de 6 parejas</span></div>
     <div class="parejas">${cartas.map((c, i) => `<button type="button" class="carta" data-i="${i}" aria-label="Carta ${i + 1}, boca abajo"><svg class="dorso" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="3"/><circle cx="60" cy="60" r="40" fill="none" stroke="#fff" stroke-width="1.2"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${TIPO_IC.castillo}</g></svg></button>`).join("")}</div>
-    <div id="fb" aria-live="polite"></div></section>`;
+    <div id="fb" aria-live="polite"></div>
+    <p class="q-cred">Las fotos son de Paradores de Turismo de España y de otros autores, con licencia libre (CC BY-SA), de Wikimedia Commons. Los autores están en Ajustes, en «Fotos y fuentes».</p></section>`;
   const J = juegoActivo; let bloq = false;
-  const cara = (b, c) => { b.classList.add("abierta"); b.innerHTML = c.tipo === "f" ? `<img src="${fotoUrl(c.f, 500)}" alt="">` : `<span class="cn">${esc(c.p.nom)}</span>`;
+  const cara = (b, c) => { b.classList.add("abierta"); b.innerHTML = c.tipo === "f" ? `<img src="${fotoUrl(c.f, 500)}" alt="" crossorigin="anonymous">` : `<span class="cn">${esc(c.p.nom)}</span>`;
     b.setAttribute("aria-label", c.tipo === "f" ? `Foto del ${titulo(c.p)}` : titulo(c.p)); };
   const dorsoHTML = $(".carta").innerHTML;
   $$(".carta", m).forEach(b => b.onclick = () => {
@@ -600,14 +633,15 @@ function jugarParejas(m){
   });
 }
 // La actualización no corta un juego a medias
+function enCurso(){ return subiendo || copiando || enJuego(); }
 function enJuego(){ const J = juegoActivo; return !!(J && !J.hecho && (J.k === "parejas" ? J.empezado : (J.i > 0 || J.respondida))); }
 
 /* ---------- Ajustes ---------- */
-const REPO = "https://github.com/indalo-apps/paradores";
 function abrirAjustes(){
   const op = (grupo, val, txt, act) => `<button type="button" data-g="${grupo}" data-v="${val}" aria-pressed="${act === val}">${txt}</button>`;
   const autores = new Map();
-  P.forEach(p => p.fotos.forEach(f => { if (f.aut !== "Paradores de Turismo") autores.set(f.aut, f.lic); }));
+  P.forEach(p => p.fotos.forEach(f => { if (!/^Paradores( de Turismo)?$/.test(f.aut)) autores.set(f.aut, f.lic); }));
+  const asunto = encodeURIComponent("Mis Paradores " + VERSION);
   ventana(`<h2>Ajustes</h2>
     <section class="aj-sec"><h3>Apariencia</h3>
       <p class="ayuda">Tamaño de la letra</p><div class="opciones">${op("letra", "normal", "Normal", PREF.letra)}${op("letra", "grande", "Grande", PREF.letra)}${op("letra", "muy", "Muy grande", PREF.letra)}</div>
@@ -615,6 +649,8 @@ function abrirAjustes(){
     <section class="aj-sec"><h3>Tus datos</h3>
       <label class="campo"><span>Tu nombre</span><input id="aj-nombre" value="${esc(S.nombre)}" autocomplete="given-name"></label>
       <p class="ayuda">Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Haz una copia de vez en cuando y guárdala en un sitio seguro (por ejemplo, en Archivos de iCloud).</p>
+      ${IK.instalada() ? "" : `<p class="consejo">Si usas la app desde Safari sin instalarla, el iPhone puede borrar tus sellos y fotos si pasa tiempo sin abrirla. Instálala en la pantalla de inicio (más abajo) y haz una copia.</p>`}
+      <p class="ayuda" id="aj-ultima">${ultimaCopia() ? "Última copia: " + esc(new Date(ultimaCopia().t).toLocaleDateString("es-ES")) + "." : "Todavía no has hecho ninguna copia."}</p>
       <div class="acciones"><button type="button" class="btn btn-2" id="aj-copia">Guardar una copia</button><label class="btn btn-2" for="aj-recuperar">Recuperar una copia</label></div>
       <input type="file" id="aj-recuperar" accept="application/json,.json" class="sr-only">
       <div class="acciones"><button type="button" class="btn btn-2" id="aj-bajar">Descargar las fotos para verlas sin internet</button></div>
@@ -625,16 +661,19 @@ function abrirAjustes(){
       <p style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" alt="" width="56" height="56" style="border-radius:13px"><span><b>Mis Paradores</b><br>Versión ${VERSION}</span></p>
       <p>Hecha por <b>Carlos Moreno Otto</b> para <b>Ana Otto</b>.</p>
       <p class="ayuda">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
-      <div class="acciones"><a class="btn btn-2" href="${REPO}/issues" target="_blank" rel="noopener">✉️ Contacto y sugerencias</a><button type="button" class="btn btn-2" id="aj-priv">🔒 Privacidad</button></div></section>
+      <p class="ayuda">Escríbeme a <b>${esc(CORREO)}</b></p>
+      <div class="acciones"><a class="btn btn-2" href="mailto:${esc(CORREO)}?subject=${asunto}">✉️ Contacto y sugerencias</a><button type="button" class="btn btn-2" id="aj-priv">🔒 Privacidad</button></div></section>
     <section class="aj-sec"><h3>Fotos y fuentes</h3>
+      <img class="logo-aj" src="logo-paradores.svg" alt="Paradores, hoteles y restaurantes, 1928" width="170" height="82">
       <ul class="creditos">
-        <li>Casi todas las fotos son de <b>Paradores de Turismo de España</b>, que las cedió con licencia libre (CC BY-SA) a Wikimedia Commons. Debajo de cada foto está el enlace a su página.</li>
+        <li>El logotipo es de <b>Paradores de Turismo de España</b> y se usa con su autorización.</li>
+        <li>Casi todas las fotos son de <b>Paradores de Turismo de España</b>, que las cedió con licencia libre (CC BY-SA) a Wikimedia Commons. Junto a cada foto está el enlace a su página; en el juego Parejas, los autores están aquí.</li>
         <li>Otras fotos, también de Wikimedia Commons: ${[...autores].map(([a, l]) => `${esc(a)} (${esc(l)})`).join(", ")}.</li>
         <li>La lista de paradores y los enlaces de cada uno: <a href="https://paradores.es/es/paradores" target="_blank" rel="noopener">paradores.es</a> (diciembre de 2026).</li>
         <li>El mapa: provincias y comunidades del Instituto Geográfico Nacional (es-atlas), como en nuestro Atlas.</li>
       </ul></section>
     <section class="aj-sec"><h3>Aviso</h3>
-      <p class="ayuda">Esta app no es de Paradores de Turismo de España ni tiene relación con la cadena: es un pasaporte personal para apuntar viajes. Puede contener errores. En caso de duda, la información fiable está en <a href="https://paradores.es" target="_blank" rel="noopener">paradores.es</a>.</p></section>
+      <p class="ayuda">Esta app es un pasaporte personal para apuntar viajes y no es la aplicación oficial de Paradores de Turismo de España. Puede contener errores. En caso de duda, la información fiable está en <a href="https://paradores.es" target="_blank" rel="noopener">paradores.es</a>.</p></section>
     <section class="aj-sec"><h3>Versión</h3>
       <p>Versión ${VERSION}. Se actualiza sola cuando hay una versión nueva.</p>
       <div class="acciones"><button type="button" class="btn btn-2" id="aj-buscar">🔄 Buscar actualizaciones</button><button type="button" class="btn btn-2" id="aj-nov">Ver novedades</button></div>
@@ -646,48 +685,114 @@ function abrirAjustes(){
   $("#aj-recuperar").onchange = e => recuperarCopia(e.target.files[0]);
   $("#aj-bajar").onclick = bajarFotos;
   const ins = $("#aj-instalar"); if (ins) ins.onclick = () => { cerrarVentana(); IK.abrirInstalar(); };
-  $("#aj-priv").onclick = () => ventana(`<h2>Privacidad</h2><p>Esta app no recoge ningún dato. No hay cuentas, ni publicidad, ni estadísticas.</p><p>Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Las fotos de los paradores se cargan desde Wikimedia Commons, y los enlaces llevan a la web de Paradores y a Mapas.</p><div class="acciones"><button type="button" class="btn btn-1" data-cierra>Entendido</button></div>`, "Privacidad");
+  $("#aj-priv").onclick = () => ventana(`<h2>Privacidad</h2><p>Esta app no recoge ningún dato. No hay cuentas, ni publicidad, ni estadísticas.</p><p>Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Las fotos de los paradores se cargan desde Wikimedia Commons, y los enlaces llevan a la web de Paradores y a Mapas.</p><p>Si me escribes por correo, usaré tu dirección solo para contestarte.</p><div class="acciones"><button type="button" class="btn btn-1" data-cierra>Entendido</button></div>`, "Privacidad");
   $("#aj-buscar").onclick = e => IK.buscar(e.currentTarget, $("#aj-ver"));
   $("#aj-nov").onclick = () => verNovedades(null);
 }
-function aBase64(blob){ return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(blob); }); }
+function aBase64(blob){ return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => ko(r.error); r.readAsDataURL(blob); }); }
+const fotoValida = f => f && f.b instanceof Blob && f.b.size > 0;
 async function guardarCopia(){
-  const msg = $("#aj-msg"); msg.textContent = "Preparando la copia…";
-  const fotos = await todasFotos();
-  const datos = {app: "paradores", version: VERSION, fecha: new Date().toISOString(), datos: S, fotos: await Promise.all(fotos.map(async f => ({pid: f.pid, fecha: f.fecha, jpg: await aBase64(f.b)})))};
-  const nombre = `Mis Paradores - copia ${new Date().toISOString().slice(0, 10)}.json`;
-  const file = new File([JSON.stringify(datos)], nombre, {type: "application/json"});
+  const msg = $("#aj-msg"); copiando = true; msg.textContent = "Preparando la copia…";
   try {
-    if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: "Copia de Mis Paradores"}); msg.textContent = "✓ Copia lista. Guárdala en Archivos o envíatela."; return; }
-  } catch(e){ if (e.name === "AbortError"){ msg.textContent = "Copia cancelada."; return; } }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
-  msg.textContent = "✓ Copia descargada: " + nombre;
+    const fotos = (await todasFotos()).filter(fotoValida);
+    // La copia se va montando foto a foto (sin tener todo en memoria a la vez)
+    let blob = new Blob([`{"app":"paradores","version":${JSON.stringify(VERSION)},"fecha":${JSON.stringify(new Date().toISOString())},"datos":${JSON.stringify(S)},"fotos":[`]);
+    for (let i = 0; i < fotos.length; i++){
+      const f = fotos[i];
+      blob = new Blob([blob, (i ? "," : "") + JSON.stringify({pid: f.pid, fecha: f.fecha, jpg: await aBase64(f.b)})]);
+      if (i % 5 === 0) msg.textContent = `Preparando la copia… ${i} de ${fotos.length} fotos`;
+    }
+    const nombre = `Mis Paradores - copia ${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([blob, "]}"], nombre, {type: "application/json"});
+    let hecho = false;
+    try {
+      if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: "Copia de Mis Paradores"}); msg.textContent = "✓ Copia lista. Guárdala en Archivos o envíatela."; hecho = true; }
+    } catch(e){ if (e.name === "AbortError"){ msg.textContent = "Copia cancelada."; return; } }
+    if (!hecho){
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+      msg.textContent = "✓ Copia descargada: " + nombre;
+    }
+    apuntarCopia();
+    const u = $("#aj-ultima"); if (u) u.textContent = "Última copia: " + new Date().toLocaleDateString("es-ES") + ".";
+    if (ruta() === "#inicio" || ruta() === "") pintarInicio($("#main"));
+  } catch(e){
+    msg.textContent = "No se ha podido preparar la copia. Prueba con menos fotos o vuelve a intentarlo.";
+  } finally { copiando = false; }
+}
+// Revisa lo que viene en la copia y se queda solo con lo que la app entiende
+function limpiarDatos(d){
+  const ob = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  const txt = (x, max) => typeof x === "string" ? x.slice(0, max) : "";
+  const r = {nombre: txt(d.nombre, 40).trim() || "Ana", v: {}, quiero: {}, rec: {}};
+  for (const [id, v] of Object.entries(ob(d.v))){
+    if (!PID[id] || !v || typeof v !== "object") continue;
+    r.v[id] = {f: typeof v.f === "string" && /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(v.f) ? v.f : "", con: txt(v.con, 80).trim(), nota: txt(v.nota, 4000).trim(), t: Number.isFinite(+v.t) && +v.t > 0 ? +v.t : Date.now()};
+  }
+  for (const id of Object.keys(ob(d.quiero))) if (PID[id]) r.quiero[id] = 1;
+  const rec = ob(d.rec);
+  for (const k of Object.keys(JUEGOS)) if (typeof rec[k] === "string" && /^\d{1,3}( de \d{1,3}| intentos)$/.test(rec[k])) r.rec[k] = rec[k];
+  return r;
+}
+function decodificarFoto(f){
+  if (!f || typeof f.pid !== "string" || !PID[f.pid] || typeof f.jpg !== "string" || !f.jpg) throw new Error("foto no válida");
+  const bin = atob(f.jpg), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  if (u.length < 4 || u[0] !== 0xFF || u[1] !== 0xD8) throw new Error("no es una foto");
+  return {pid: f.pid, fecha: Number.isFinite(+f.fecha) ? +f.fecha : Date.now(), b: new Blob([u], {type: "image/jpeg"})};
+}
+// Cambia todas las fotos de una vez: o se hace todo o no se toca nada
+async function reemplazarFotos(L){
+  const d = await db();
+  return new Promise((ok, ko) => {
+    const t = d.transaction("fotos", "readwrite"), o = t.objectStore("fotos");
+    try { o.clear(); L.forEach(f => o.add(f)); } catch(e){ try { t.abort(); } catch(_){} ko(e); return; }   // si algo falla, se deshace todo
+    t.oncomplete = ok; t.onerror = () => ko(t.error); t.onabort = () => ko(t.error || new Error("cancelada"));
+  });
 }
 async function recuperarCopia(file){
   const msg = $("#aj-msg"); if (!file) return;
-  let d; try { d = JSON.parse(await file.text()); } catch(e){ msg.textContent = "Ese archivo no es una copia de Mis Paradores."; return; }
-  if (!d || d.app !== "paradores" || !d.datos){ msg.textContent = "Ese archivo no es una copia de Mis Paradores."; return; }
-  const n = Object.keys(d.datos.v || {}).length;
-  ventana(`<h2>¿Recuperar la copia?</h2><p>La copia es del ${esc(new Date(d.fecha).toLocaleDateString("es-ES"))} y tiene ${n} sellos y ${(d.fotos || []).length} fotos tuyas.</p><p>Lo que tienes ahora en la app se sustituirá por lo de la copia.</p>
+  let d, nuevo;
+  try { d = JSON.parse(await file.text()); if (!d || d.app !== "paradores" || !d.datos || typeof d.datos !== "object") throw 0; nuevo = limpiarDatos(d.datos); }
+  catch(e){ msg.textContent = "Ese archivo no es una copia de Mis Paradores."; $("#aj-recuperar").value = ""; return; }
+  const fecha = new Date(d.fecha), nf = Array.isArray(d.fotos) ? d.fotos.length : 0;
+  ventana(`<h2>¿Recuperar la copia?</h2><p>La copia ${isNaN(fecha) ? "" : "es del " + esc(fecha.toLocaleDateString("es-ES")) + " y "}tiene ${Object.keys(nuevo.v).length} sellos y ${nf} fotos tuyas.</p><p>Lo que tienes ahora en la app se sustituirá por lo de la copia.</p>
     <div class="acciones"><button type="button" class="btn btn-1" id="si-rec">Sí, recuperarla</button><button type="button" class="btn btn-2" data-cierra>No</button></div>`, "Recuperar una copia");
   $("#si-rec").onclick = async () => {
-    S = Object.assign({nombre: "Ana", v: {}, quiero: {}, rec: {}}, d.datos); guardar();
-    await borrarTodasFotos();
-    for (const f of d.fotos || []){ const bin = atob(f.jpg), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      await ponerFoto({pid: f.pid, fecha: f.fecha, b: new Blob([u], {type: "image/jpeg"})}); }
-    cerrarVentana(); aviso("✓ Copia recuperada."); render();
+    const b = $("#si-rec"); b.disabled = true; b.textContent = "Recuperando…"; copiando = true;
+    const vieja = S;
+    try {
+      const fotos = []; let malas = 0;
+      if (nf) for (const f of d.fotos){ try { fotos.push(decodificarFoto(f)); } catch(e){ malas++; } }
+      store.set(CLAVE + "-antes", vieja);                                   // por si hubiera que volver atrás
+      if (!store.set(CLAVE, nuevo)) throw new Error("sin espacio");
+      try { await reemplazarFotos(fotos); } catch(e){ store.set(CLAVE, vieja); throw e; }
+      S = nuevo;
+      cerrarVentana(); render();
+      aviso("✓ Copia recuperada." + (malas ? ` ${malas} ${malas === 1 ? "foto no se pudo" : "fotos no se pudieron"} leer.` : ""));
+    } catch(e){
+      cerrarVentana(true); aviso("No se ha podido recuperar la copia. No se ha cambiado nada.");
+    } finally { copiando = false; $("#aj-recuperar") && ($("#aj-recuperar").value = ""); }
   };
 }
 async function bajarFotos(){
-  const msg = $("#aj-msg"), b = $("#aj-bajar"); b.disabled = true;
+  const msg = $("#aj-msg"), b = $("#aj-bajar"); b.disabled = true; copiando = true;
   const L = []; P.forEach(p => fotosDel(p).forEach((f, i) => { L.push(fotoUrl(f, 500)); if (i === 0) L.push(fotoUrl(f, 960)); }));
   let n = 0, mal = 0;
-  for (let i = 0; i < L.length; i += 6){
-    await Promise.all(L.slice(i, i + 6).map(u => fetch(u, {mode: "no-cors"}).then(() => n++).catch(() => mal++)));
-    msg.textContent = `Descargando fotos: ${n + mal} de ${L.length}…`;
-  }
-  b.disabled = false;
-  msg.textContent = mal ? `Se han guardado ${n} fotos; ${mal} no se pudieron bajar (prueba otra vez con wifi).` : `✓ Hecho: ${n} fotos guardadas para verlas sin internet.`;
+  const bajar = async u => {
+    for (let intento = 0; intento < 3; intento++){
+      try { const r = await fetch(u, {mode: "cors"}); if (r.ok){ await r.blob(); return true; } } catch(e){}
+      await new Promise(ok => setTimeout(ok, 2000 * (intento + 1)));       // Wikimedia pide ir con calma
+    }
+    return false;
+  };
+  try {
+    for (let i = 0; i < L.length; i += 3){
+      const r = await Promise.all(L.slice(i, i + 3).map(bajar));
+      r.forEach(x => x ? n++ : mal++);
+      msg.textContent = `Descargando fotos: ${n + mal} de ${L.length}…`;
+    }
+  } finally { b.disabled = false; copiando = false; }
+  msg.textContent = mal ? `Se han guardado ${n} fotos; ${mal} no se pudieron bajar. Con wifi, toca otra vez el botón: solo bajará las que faltan.` : `✓ Hecho: ${n} fotos guardadas para verlas sin internet.`;
 }
 
 /* ---------- Novedades ---------- */
@@ -700,7 +805,7 @@ function verNovedades(desdeV){
 /* ---------- Arranque ---------- */
 render();
 IK.init({nombre: "Mis Paradores", clave: "paradores", version: VERSION, esInicio: () => ruta() === "#inicio"});
-IK.autoActualizar({version: VERSION, enDibujo: enJuego});
+IK.autoActualizar({version: VERSION, enDibujo: enCurso});
 (function(){
   const vista = store.get("paradores-version", null);
   store.set("paradores-version", VERSION);

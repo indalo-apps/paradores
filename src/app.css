@@ -1,6 +1,6 @@
 /* © 2026 Carlos Moreno Otto. Mis Paradores. */
 :root{
-  --papel:#f7f1e6;--tarjeta:#fffdf8;--tinta:#2a211c;--suave:#5f5248;--linea:#e2d6c3;
+  --papel:#f7f1e6;--tarjeta:#fffdf8;--tinta:#2a211c;--suave:#5f5248;--linea:#e2d6c3;--borde:#857563;
   --vino:#7a1f2b;--vino-fondo:#7a1f2b;--sobre-vino:#fff;--oro:#9a7430;--tinta-sello:#7a1f2b;
   --bien:#2c6435;--bien-fondo:#e4f1e2;--mal:#9d2418;--mal-fondo:#f8e1dc;
   --sombra:0 6px 22px -12px rgba(60,35,20,.45);
@@ -12,11 +12,11 @@
 :root[data-letra="normal"]{--esc:1}
 :root[data-letra="muy"]{--esc:1.3}
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){
-  --papel:#1a1613;--tarjeta:#25201c;--tinta:#f2eadf;--suave:#c9bba9;--linea:#3e352d;
+  --papel:#1a1613;--tarjeta:#25201c;--tinta:#f2eadf;--suave:#c9bba9;--linea:#3e352d;--borde:#948878;
   --vino:#f0a0aa;--vino-fondo:#9b2c3a;--sobre-vino:#fff;--oro:#d9b56a;--tinta-sello:#f0a0aa;
   --bien:#9fd9a6;--bien-fondo:#1f3a23;--mal:#ffb2a6;--mal-fondo:#45201b;color-scheme:dark;--ik-accent:#9b2c3a}}
 :root[data-tema="oscuro"]{
-  --papel:#1a1613;--tarjeta:#25201c;--tinta:#f2eadf;--suave:#c9bba9;--linea:#3e352d;
+  --papel:#1a1613;--tarjeta:#25201c;--tinta:#f2eadf;--suave:#c9bba9;--linea:#3e352d;--borde:#948878;
   --vino:#f0a0aa;--vino-fondo:#9b2c3a;--sobre-vino:#fff;--oro:#d9b56a;--tinta-sello:#f0a0aa;
   --bien:#9fd9a6;--bien-fondo:#1f3a23;--mal:#ffb2a6;--mal-fondo:#45201b;color-scheme:dark;--ik-accent:#9b2c3a}
 
@@ -43,7 +43,7 @@ h1:focus{outline:none}
 .cab .marca{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700;font-size:1.15em;color:var(--vino);min-width:0}
 .cab .marca img{width:34px;height:34px;border-radius:9px}
 .cab .esp{flex:1}
-.btn-ajustes{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--linea);background:var(--tarjeta);border-radius:24px;min-height:48px;padding:0 14px 0 10px;font-weight:600;color:var(--tinta)}
+.btn-ajustes{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--borde);background:var(--tarjeta);border-radius:24px;min-height:48px;padding:0 14px 0 10px;font-weight:600;color:var(--tinta)}
 .ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left)) 28px}
@@ -67,13 +67,13 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .barra{height:14px;border-radius:7px;background:var(--linea);overflow:hidden;margin-top:10px;border:1px solid var(--linea)}
 .barra i{display:block;height:100%;background:var(--vino-fondo);border-radius:7px}
 .menu-grande{display:grid;gap:12px;margin:0 0 20px}
-.menu-grande button{display:flex;align-items:center;gap:16px;min-height:84px;padding:12px 18px;border-radius:20px;border:1px solid var(--linea);background:var(--tarjeta);text-align:left;box-shadow:var(--sombra)}
+.menu-grande button{display:flex;align-items:center;gap:16px;min-height:84px;padding:12px 18px;border-radius:20px;border:1px solid var(--borde);background:var(--tarjeta);text-align:left;box-shadow:var(--sombra)}
 .menu-grande .mg-ic{flex:none;width:54px;height:54px;border-radius:16px;background:var(--vino-fondo);color:#fff;display:grid;place-items:center}
 .menu-grande .mg-ic .ico{width:30px;height:30px}
 .menu-grande b{display:block;font-family:var(--serif);font-size:1.3em}
 .menu-grande span span{color:var(--suave);font-size:.95em}
 .seccion{margin:22px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.sueno{display:block;width:100%;border:1px solid var(--linea);background:var(--tarjeta);border-radius:20px;overflow:hidden;padding:0;text-align:left;box-shadow:var(--sombra)}
+.sueno{display:block;width:100%;border:1px solid var(--borde);background:var(--tarjeta);border-radius:20px;overflow:hidden;padding:0;text-align:left;box-shadow:var(--sombra)}
 .sueno img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--linea)}
 .sueno div{padding:12px 16px}
 .sueno b{font-family:var(--serif);font-size:1.25em;display:block}
@@ -95,10 +95,10 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 
 /* Pestañas de filtro */
 .filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
-.filtros button{flex:none;min-height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:600}
-.filtros button[aria-pressed="true"]{background:var(--vino-fondo);border-color:var(--vino-fondo);color:#fff}
+.filtros button{flex:none;min-height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--borde);background:var(--tarjeta);font-weight:600}
+.filtros button[aria-pressed="true"]{background:var(--vino-fondo);border-color:var(--borde);color:#fff}
 .filtros button[aria-pressed="true"]::before{content:"✓ "}
-.buscar{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--linea);background:var(--tarjeta);padding:0 14px;margin:6px 0 4px}
+.buscar{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--borde);background:var(--tarjeta);padding:0 14px;margin:6px 0 4px}
 
 /* Mapa */
 .mapa-caja{position:relative;background:color-mix(in srgb,#5b8fb0 14%,var(--tarjeta));border:1px solid var(--linea);border-radius:20px;overflow:hidden;box-shadow:var(--sombra);touch-action:none}
@@ -111,7 +111,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .m-p path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .m-p.n circle.f{fill:color-mix(in srgb,var(--oro) 25%,var(--tarjeta));stroke:var(--oro);stroke-dasharray:2 2}
 .mapa-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.mapa-zoom button{width:52px;height:52px;border-radius:14px;border:1px solid var(--linea);background:var(--tarjeta);font-size:1.5em;font-weight:700;color:var(--tinta);box-shadow:var(--sombra)}
+.mapa-zoom button{width:52px;height:52px;border-radius:14px;border:1px solid var(--borde);background:var(--tarjeta);font-size:1.5em;font-weight:700;color:var(--tinta);box-shadow:var(--sombra)}
 .leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 2px;color:var(--suave);font-size:.95em}
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
 .leyenda svg{width:22px;height:22px}
@@ -119,7 +119,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 
 /* Listas */
 .lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.lista button{width:100%;display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px;border-radius:16px;border:1px solid var(--linea);background:var(--tarjeta);text-align:left}
+.lista button{width:100%;display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px;border-radius:16px;border:1px solid var(--borde);background:var(--tarjeta);text-align:left}
 .lista .mini{flex:none;width:52px;height:52px}
 .lista b{display:block}
 .lista span span{color:var(--suave);font-size:.92em}
@@ -129,7 +129,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .fotos{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -14px 4px;padding:0 14px 6px}
 .fotos figure{flex:0 0 88%;max-width:560px;margin:0;scroll-snap-align:center}
 .fotos img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:var(--linea)}
-.fotos figcaption{font-size:.78em;color:var(--suave);margin-top:4px;line-height:1.3}
+.fotos figcaption{font-size:.9em;color:var(--suave);margin-top:4px;line-height:1.3}
 .fotos figcaption a{color:inherit}
 .sin-foto{display:grid;place-items:center;aspect-ratio:16/9;border-radius:16px;background:var(--tarjeta);border:1px dashed var(--linea);margin:12px 0;color:var(--suave);text-align:center;padding:16px}
 .datos{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0;background:var(--tarjeta);border:1px solid var(--linea);border-radius:16px;padding:12px 16px}
@@ -151,7 +151,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 /* Formularios */
 .campo{display:block;margin:12px 0}
 .campo>span{display:block;font-weight:600;margin-bottom:6px}
-.campo input,.campo select,.campo textarea{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--linea);background:var(--papel);padding:10px 14px}
+.campo input,.campo select,.campo textarea{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--borde);background:var(--papel);padding:10px 14px}
 .campo textarea{min-height:110px;resize:vertical}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ayuda{color:var(--suave);font-size:.92em;margin:4px 0 0}
@@ -167,8 +167,8 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .aj-sec:first-of-type{border-top:0}
 .aj-sec h3{margin-bottom:8px}
 .opciones{display:flex;flex-wrap:wrap;gap:8px}
-.opciones button{min-height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--linea);background:var(--papel);font-weight:600}
-.opciones button[aria-pressed="true"]{background:var(--vino-fondo);border-color:var(--vino-fondo);color:#fff}
+.opciones button{min-height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--borde);background:var(--papel);font-weight:600}
+.opciones button[aria-pressed="true"]{background:var(--vino-fondo);border-color:var(--borde);color:#fff}
 .opciones button[aria-pressed="true"]::before{content:"✓ "}
 .creditos{font-size:.88em;color:var(--suave)}
 .creditos li{margin:3px 0}
@@ -176,7 +176,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 
 /* Juegos */
 .juegos{display:grid;gap:12px}
-.juego-card{display:flex;gap:14px;align-items:center;width:100%;min-height:96px;padding:14px 16px;border:1px solid var(--linea);background:var(--tarjeta);border-radius:20px;text-align:left;box-shadow:var(--sombra)}
+.juego-card{display:flex;gap:14px;align-items:center;width:100%;min-height:96px;padding:14px 16px;border:1px solid var(--borde);background:var(--tarjeta);border-radius:20px;text-align:left;box-shadow:var(--sombra)}
 .juego-card .jc-ic{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--oro) 22%,var(--tarjeta));color:var(--vino)}
 .juego-card .jc-ic .ico{width:32px;height:32px}
 .juego-card b{display:block;font-family:var(--serif);font-size:1.25em}
@@ -185,9 +185,9 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .marcador{display:flex;justify-content:space-between;align-items:center;color:var(--suave);font-weight:600;margin:2px 0 8px}
 .pregunta{font-family:var(--serif);font-size:1.35em;margin:8px 0 12px}
 .q-foto{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px;background:var(--linea)}
-.q-cred{font-size:.75em;color:var(--suave);margin:4px 0 10px}
+.q-cred{font-size:.88em;color:var(--suave);margin:4px 0 10px}
 .respuestas{display:grid;gap:10px}
-.respuestas button{min-height:64px;padding:10px 16px;border-radius:16px;border:2px solid var(--linea);background:var(--tarjeta);text-align:left;font-weight:600;font-size:1.05em;display:flex;align-items:center;gap:10px}
+.respuestas button{min-height:64px;padding:10px 16px;border-radius:16px;border:2px solid var(--borde);background:var(--tarjeta);text-align:left;font-weight:600;font-size:1.05em;display:flex;align-items:center;gap:10px}
 .respuestas button .marca-r{margin-left:auto;font-weight:800;font-size:1.2em}
 .respuestas button.ok{background:var(--bien-fondo);border-color:var(--bien);color:var(--bien)}
 .respuestas button.ko{background:var(--mal-fondo);border-color:var(--mal);color:var(--mal)}
@@ -220,3 +220,10 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .vacio{text-align:center;color:var(--suave);padding:24px 12px}
 .aviso-ok{color:var(--bien);font-weight:600}
 @media (min-width:761px){.sellos{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}}
+
+.logo-p{display:flex;justify-content:center;margin:2px 0 8px}
+.logo-p img,.logo-aj{display:block;height:auto;background:#fffdf8;padding:8px 14px;border-radius:14px;border:1px solid var(--linea)}
+.logo-p img{width:150px}
+.logo-aj{width:170px;margin:6px 0 10px}
+.copia p{margin:0 0 8px}
+.cred-sueno{font-size:.88em;color:var(--suave);margin:6px 2px 0}

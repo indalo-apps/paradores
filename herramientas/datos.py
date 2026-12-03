@@ -156,7 +156,7 @@ Sigüenza|Parador de Siguenza 1.jpg|Parador de Siguenza 2.jpg|Parador de Siguenz
 Ayamonte|Parador de Ayamonte 1.jpg|Parador de Ayamonte 2.jpg|Parador de Ayamonte 3.jpg|Parador de Ayamonte 4.jpg
 Mazagón|Parador de Mazagón 1.jpg|Parador de Mazagón 2.jpg|Parador de Mazagón 3.jpg|Parador de Mazagón 4.jpg
 Bielsa|Parador de Bielsa 1.jpg|Parador de Bielsa 2.jpg|Parador de Bielsa 3.jpg|Parador de Bielsa 4.jpg
-Ibiza|
+Ibiza|Ibiza City Dalt Vila asv2023-04 img1.jpg~Free Art License~A.Savin~Dalt Vila, la ciudad alta de Ibiza, donde está el parador
 Cazorla|Parador de Cazorla1.jpg|Parador de Cazorla2.jpg|Parador de Cazorla3.jpg|Parador de Cazorla4.jpg
 Jaén|Parador de Jaén 1.jpg|Parador de Jaén 2.jpg|Parador de Jaén 3.jpg|Parador de Jaén 4.jpg
 Úbeda|Parador de Úbeda 1.jpg|Parador de Úbeda 2.jpg|Parador de Úbeda 3.jpg|Parador de Úbeda 4.jpg
@@ -183,7 +183,7 @@ Ronda|Parador de Ronda 1.jpg|Parador de Ronda 3.jpg|Parador de Ronda 4.jpg|Parad
 Melilla|PARADOR DE MELILLA 11.jpg|PARADOR DE MELILLA 12.jpg|PARADOR DE MELILLA 20.jpg
 Lorca|Parador de Lorca 1.jpg|Parador de Lorca 2.jpg|Parador de Lorca 3.jpg|Parador de Lorca 4.jpg
 Olite|Parador de Olite 1.jpg|Parador de Olite 2.jpg|Parador de Olite 3.jpg|Parador de Olite 4.jpg
-Castillo de Monterrei|Castelo de Monterrei, Monterrei, Ourense, vista sur.jpg~CC BY-SA 2.0~Ramon Piñeiro~El castillo de Monterrei
+Castillo de Monterrei|Castelo de Monterrei, Monterrei, Ourense, vista sur.jpg~CC BY-SA 2.0~Ramon Piñeiro~El castillo de Monterrei|Castelo de Monterrei, Monterrei, Ourense, Pazo das Damas.jpg~CC BY-SA 2.0~Ramon Piñeiro~El Pazo das Damas, dentro del castillo de Monterrei
 Santo Estevo|Parador de Santo Estevo 1.jpg|Parador de Santo Estevo 2.jpg|Parador de Santo Estevo 3.jpg|Parador de Santo Estevo 4.jpg
 Verín|Parador de Verín 1.jpg|Parador de Verín 2.jpg|Parador de Verín 3.jpg|Parador de Verín 4.jpg
 Cervera de Pisuerga|Parador de Cervera de Pisuerga 1.jpg|Parador de Cervera de Pisuerga 2.jpg|Parador de Cervera de Pisuerga 3.jpg|Parador de Cervera de Pisuerga 4.jpg
@@ -212,8 +212,8 @@ Benavente|Parador de Benavente 1.jpg|Parador de Benavente 2.jpg|Parador de Benav
 Puebla de Sanabria|Parador Puebla de Sanabria 1.jpg|Parador Puebla de Sanabria 2.jpg|Parador Puebla de Sanabria 3.jpg|Parador Puebla de Sanabria 4.jpg
 Zamora|Parador de Zamora 1.jpg|Parador de Zamora 2.jpg|Parador de Zamora 3.jpg|Parador de Zamora 4.jpg
 Sos del Rey Católico|Parador de Sos del Rey Católico 1.jpg|Parador de Sos del Rey Católico 2.jpg|Parador de Sos del Rey Católico 3.jpg|Parador de Sos del Rey Católico 4.jpg
-Veruela|Monasterio de Veruela, Vera de Moncayo, España, 2012-09-03, DD 01.JPG~CC BY-SA 3.0~Diego Delso~El monasterio de Veruela
-Casa da Ínsua|"""
+Veruela|Monasterio de Veruela, Vera de Moncayo, España, 2012-09-03, DD 01.JPG~CC BY-SA 3.0~Diego Delso~El monasterio de Veruela|Vera de Moncayo - Monasterio de Veruela 1.jpg~CC0~Zarateman~Otra vista del monasterio de Veruela
+Casa da Ínsua|Casa da Ínsua 13.jpg~CC BY-SA 4.0~RicardoFilipePereira"""
 
 SLUG_ESP = {"Costa da Morte":"parador-costa-da-morte","Ibiza":"parador-de-eivissa-dalt-vila","Castillo de Monterrei":"parador-castillo-de-monterrei",
  "La Seu d'Urgell":"parador-de-la-seu-durgell","Casa da Ínsua":"parador-casa-da-insua","Veruela":None}
