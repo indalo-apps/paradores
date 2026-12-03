@@ -31,7 +31,8 @@
 <body>
 <header class="cab" id="cab"></header>
 <main id="main"></main>
-<div class="ik-nueva" id="aviso-vivo" role="status" aria-live="polite" hidden style="bottom:calc(16px + env(safe-area-inset-bottom) + var(--ik-alto,0px))"></div>
+<nav class="tabs" id="tabs" aria-label="Secciones de la app"></nav>
+<div class="ik-nueva" id="aviso-vivo" role="status" aria-live="polite" hidden style="bottom:calc(var(--tab-h) + 12px + var(--ik-alto,0px))"></div>
 <div class="barra-act" id="barra-act" hidden>Actualizando a la versión nueva…</div>
 <script>
 const VERSION = "@VERSION@";

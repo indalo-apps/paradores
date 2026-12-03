@@ -46,7 +46,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       const et = `${vp.width}×${vp.height} ${tema}`;
       const pg = await pagina(browser, { vp, tema, estado: ESTADO(4) });
       await pg.addScriptTag({ content: AXE });
-      const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#juego/parejas", "parejas"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
+      const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#viajes", "mis viajes"], ["#juego/parejas", "parejas"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
       for (const [h, nombre] of [...pantallas, ["ajustes", "ajustes"], ["form", "formulario del sello"]]) {
         if (h === "ajustes"){ await ir(pg, "#inicio"); await pg.click("#abrir-ajustes"); }
         else if (h === "form"){ await pg.keyboard.press("Escape"); await ir(pg, "#p/cuenca"); await pg.click("#poner"); }
@@ -65,11 +65,11 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
 
     // 2. Letra muy grande: nada se sale
     { const pg = await pagina(browser, { vp: { width: 375, height: 667 }, estado: ESTADO(4), pref: { letra: "muy", tema: "auto" } });
-      for (const h of ["#inicio", "#pasaporte", "#jugar", "#p/ferrol", "#juego/foto"]){ await ir(pg, h); const a = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(a <= 1, `letra muy grande se sale en ${h}: ${a}px`); }
+      for (const h of ["#inicio", "#pasaporte", "#mapa", "#jugar", "#viajes", "#p/ferrol", "#juego/foto"]){ await ir(pg, h); const a = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(a <= 1, `letra muy grande se sale en ${h}: ${a}px`); }
       await pg.context().close(); }
 
     // 3. Logotipo y fotos con CORS
-    { const pg = await pagina(browser); const l = await pg.$eval(".logo-p img", i => i.complete && i.naturalWidth > 0); ok(l, "se ve el logotipo en el inicio");
+    { const pg = await pagina(browser); const l = await pg.$eval(".logo-mini", i => i.complete && i.naturalWidth > 0); ok(l, "se ve el logotipo en el inicio");
       await ir(pg, "#p/ferrol"); await pg.waitForTimeout(400);
       const f = await pg.$$eval(".fotos img", L => L.map(i => i.crossOrigin + ":" + (i.complete && i.naturalWidth > 0))); ok(f.length > 0 && f.every(x => x === "anonymous:true"), "las fotos se piden con CORS y cargan: " + f.join(","));
       await pg.click("#abrir-ajustes"); ok((await pg.textContent(".dlg-c")).includes("se usa con su autorización"), "Ajustes dice que el logotipo se usa con autorización");
@@ -83,7 +83,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       const medir = sel => pg.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const col = s => { const m = s.match(/[\d.]+/g).map(Number); return m.slice(0, 3).concat(m[3] ?? 1); };
         const fondo = el => { for (let x = el; x; x = x.parentElement){ const c = col(getComputedStyle(x).backgroundColor); if (c[3] > .9) return c; } return col(getComputedStyle(document.body).backgroundColor); };
         return { borde: col(getComputedStyle(e).borderTopColor), fondo: fondo(e.parentElement) }; }, sel);
-      const lista = [["#inicio", ".menu-grande button"], ["#pasaporte", ".filtros button"], ["#pasaporte", ".buscar"], ["#mapa", ".mapa-zoom button"], ["#jugar", ".juego-card"], ["#juego/foto", ".respuestas button"]];
+      const lista = [["#inicio", ".acciones-inicio .btn-2"], ["#pasaporte", ".filtros button"], ["#pasaporte", ".buscar"], ["#mapa", ".mapa-zoom button"], ["#jugar", ".juego-card"], ["#juego/foto", ".respuestas button"]];
       for (const [h, sel] of lista){ await ir(pg, h); const m = await medir(sel); ok(m && cr(m.borde, m.fondo) >= 3, `borde de ${sel} [${tema}]: ${m ? cr(m.borde, m.fondo).toFixed(2) : "no está"}:1`); }
       await ir(pg, "#p/cuenca"); await pg.click("#poner"); const m = await medir(".campo input"); ok(m && cr(m.borde, m.fondo) >= 3, `borde de los campos [${tema}]: ${m ? cr(m.borde, m.fondo).toFixed(2) : "no está"}:1`);
       await pg.keyboard.press("Escape"); await pg.click("#abrir-ajustes"); const o = await medir(".opciones button"); ok(o && cr(o.borde, o.fondo) >= 3, `borde de los botones de Ajustes [${tema}]: ${o ? cr(o.borde, o.fondo).toFixed(2) : "no está"}:1`);
@@ -160,6 +160,96 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.waitForTimeout(300); ok(!!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "se apunta cuándo se hizo la copia");
       await pg.keyboard.press("Escape"); await ir(pg, "#pasaporte"); await ir(pg, "#inicio"); ok(!(await pg.$("#ir-copia")), "después de la copia ya no insiste");
       await pg.context().close(); }
+
+    // 9. Barra de abajo, marcado rápido, saltos, mapa, galería y Mis viajes (versión 1.2)
+    { const pg = await pagina(browser, { estado: ESTADO(0) });
+      const tabs = async () => pg.$$eval("#tabs button", L => L.map(b => b.textContent.trim() + (b.getAttribute("aria-current") ? "*" : "")).join("|"));
+      ok((await tabs()) === "Inicio*|Pasaporte|Mapa|Jugar", "barra de abajo en el inicio: " + await tabs());
+      await pg.click('#tabs button:has-text("Mapa")'); await pg.waitForTimeout(250); ok((await tabs()) === "Inicio|Pasaporte|Mapa*|Jugar", "pulsar «Mapa» lo marca: " + await tabs());
+      await pg.click('#mapa-lista button[data-ir="#p/ferrol"]'); await pg.waitForTimeout(250); ok((await tabs()).includes("Mapa*"), "la ficha mantiene la sección desde la que se entró: " + await tabs());
+      const cab = await pg.$eval("#cab", e => e.getBoundingClientRect().bottom), alt = await pg.$eval("#tabs", e => e.getBoundingClientRect().height); ok(alt >= 64 && cab > 40, "la barra de abajo mide " + Math.round(alt));
+      // inicio: botón principal y vacío
+      await ir(pg, "#inicio"); ok((await pg.textContent("#ini-marcar")).includes("primer sello"), "con 0 sellos, el botón dice «Poner mi primer sello»");
+      ok(!(await pg.$(".acciones-inicio .btn-2")), "con 0 sellos no sale «Mis viajes»");
+      const foto = await pg.evaluate(() => { const e = document.querySelector(".sueno"); return e ? e.getBoundingClientRect().top : 9999; }); ok(foto < 700, "«Un parador para soñar» se ve sin deslizar (top " + Math.round(foto) + ")");
+      // marcado rápido
+      await pg.click("#ini-marcar"); await pg.waitForTimeout(300);
+      ok((await pg.evaluate(() => location.hash)) === "#pasaporte" && !!(await pg.$("#fin-marcar")), "«Poner mi primer sello» abre el pasaporte en modo marcar");
+      await pg.click('.sello-btn[data-marca="ferrol"]'); await pg.waitForTimeout(200);
+      let S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))); ok(!!S.v.ferrol && S.v.ferrol.f === "", "un toque pone el sello: " + Object.keys(S.v));
+      ok((await pg.getAttribute('.sello-btn[data-id="ferrol"]', "aria-pressed")) === "true", "el botón queda marcado");
+      ok((await pg.textContent("#pas-sub")).startsWith("1 de 99"), "se actualiza el contador: " + await pg.textContent("#pas-sub"));
+      ok((await pg.evaluate(() => document.activeElement.dataset.id)) === "ferrol", "el foco se queda en el parador marcado");
+      await pg.click('.sello-btn[data-marca="ferrol"]'); await pg.waitForTimeout(200);
+      S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))); ok(!S.v.ferrol, "otro toque lo quita (si no tenía nada apuntado)");
+      // con datos apuntados pregunta antes
+      await pg.evaluate(() => { S.v.gredos = { f: "2022-05", con: "Juan", nota: "", t: 5 }; guardar(); }); await pg.reload(); await pg.waitForSelector("h1");
+      await ir(pg, "#pasaporte"); await pg.click("#marcar"); await pg.click('.sello-btn[data-marca="gredos"]'); await pg.waitForTimeout(200);
+      ok((await pg.textContent(".dlg-c")).includes("¿Quitar el sello?"), "si tenía fecha o recuerdos, pregunta antes de quitar");
+      await pg.click("[data-cierra] >> text=No, dejarlo"); S = JSON.parse(await pg.evaluate(() => localStorage.getItem("paradores-v1"))); ok(S.v.gredos && S.v.gredos.con === "Juan", "«No, dejarlo» no borra nada");
+      await pg.click("#fin-marcar"); await pg.waitForTimeout(200); ok(!!(await pg.$("#marcar")) && !(await pg.$("#fin-marcar")), "«Ya he terminado» sale del modo marcar");
+      // salto de comunidad y filtros
+      const filtros = await pg.$$eval(".filtros button", L => L.map(b => Math.round(b.getBoundingClientRect().top)).join()); const tops = new Set(filtros.split(",")); ok(tops.size === 2, "los 4 filtros van en 2 filas de 2: " + filtros);
+      await pg.selectOption("#ir-ccaa", { label: "Andalucía" }); await pg.waitForFunction(() => document.querySelector("#g-14").getBoundingClientRect().top < 160, null, { timeout: 4000 }).catch(() => {});
+      const y = await pg.evaluate(() => Math.round(document.querySelector("#g-14").getBoundingClientRect().top)); ok(y >= 0 && y < 160, "«Ir a una comunidad» lleva a Andalucía (top " + y + ")");
+      ok((await pg.$eval("#ir-ccaa", e => e.value)) === "", "el desplegable vuelve a «Elige una comunidad»");
+      const sticky = await pg.evaluate(() => { scrollTo(0, document.querySelector("#g-14").offsetTop + 300); return getComputedStyle(document.querySelector(".grupo")).position; }); ok(sticky === "sticky", "los títulos de comunidad se quedan fijos");
+      await pg.fill("#buscar-pas", "ronda"); await pg.waitForTimeout(150); ok(!(await pg.$("#ir-ccaa")), "con una sola comunidad no sale el salto");
+      // sin sello no pone SIN SELLO escrito en el dibujo, pero sí en su descripción
+      await pg.fill("#buscar-pas", ""); await pg.waitForTimeout(150);
+      const lab = await pg.$eval('.sello-btn[data-id="ronda"] svg', e => e.getAttribute("aria-label") + "|" + e.textContent); ok(lab.includes("sin sello") && !/SIN SELLO/.test(lab.split("|")[1]), "el sello vacío es más limpio pero sigue describiéndose: " + lab.slice(0, 80));
+      ok(!!(await pg.$('.sello-btn[data-id="gredos"] svg g[aria-hidden] path')), "los sellos puestos llevan ✓ dibujado (no solo color)");
+      await pg.context().close(); }
+    { // Veruela (aún sin abrir) no se marca con un toque
+      const pg = await pagina(browser, { estado: ESTADO(0) }); await ir(pg, "#pasaporte"); await pg.click("#marcar");
+      ok(!!(await pg.$('.sello-btn[data-id="veruela"]:not([data-marca])')), "un parador sin abrir no se puede marcar con un toque");
+      await pg.context().close(); }
+    { // Mapa: zona, puntos y nombres
+      const pg = await pagina(browser, { estado: ESTADO(2) }); await ir(pg, "#mapa");
+      const vb0 = await pg.$eval("#mapa-svg", e => e.viewBox.baseVal.width);
+      const r0 = await pg.$$eval("#m-puntos .m-p:not(.v) circle", L => L[0].getBoundingClientRect().width); ok(r0 >= 16, "los puntos sin sello miden al menos 16 px: " + r0.toFixed(1));
+      await pg.selectOption("#mapa-zona", "Galicia"); await pg.waitForTimeout(250);
+      const vb1 = await pg.$eval("#mapa-svg", e => e.viewBox.baseVal.width); ok(vb1 < vb0 / 2, "«Ver una zona» acerca el mapa: " + vb0.toFixed(0) + " → " + vb1.toFixed(0));
+      ok((await pg.$$("#m-puntos .m-t")).length > 3, "al acercar salen los nombres");
+      await pg.selectOption("#mapa-zona", "Ceuta"); await pg.waitForTimeout(250); ok((await pg.$$eval("#m-puntos .m-t", L => L.map(t => t.textContent))).includes("Ceuta"), "Ceuta se ve y se nombra");
+      await pg.click("#z-todo"); await pg.waitForTimeout(150); ok((await pg.$eval("#mapa-zona", e => e.value)) === "" && (await pg.$$("#m-puntos .m-t")).length === 0, "«Ver toda España» quita nombres y deja «Toda España»");
+      ok(!(await pg.content()).includes("Para ver mejor una zona, toca"), "ya no está el texto largo de ayuda del mapa");
+      await pg.context().close(); }
+    { // Ficha: galería y foto grande
+      const pg = await pagina(browser, { estado: ESTADO(1) }); await ir(pg, "#p/ferrol"); await pg.waitForTimeout(300);
+      ok((await pg.textContent("#f-cuenta")) === "Foto 1 de 4", "contador de fotos: " + await pg.textContent("#f-cuenta"));
+      await pg.click("#f-sig"); await pg.waitForTimeout(900); ok((await pg.textContent("#f-cuenta")) === "Foto 2 de 4", "«Siguiente» pasa a la foto 2: " + await pg.textContent("#f-cuenta"));
+      await pg.click("#f-ant"); await pg.waitForTimeout(900); ok((await pg.textContent("#f-cuenta")) === "Foto 1 de 4", "«Anterior» vuelve a la 1");
+      const w = await pg.$eval(".fotos figure", e => e.getBoundingClientRect().width); ok(w >= 350, "la foto ocupa casi todo el ancho: " + Math.round(w));
+      await pg.click('.foto-btn[data-i="0"]'); await pg.waitForTimeout(200); ok(!!(await pg.$(".dlg .foto-grande")) && (await pg.textContent(".dlg-c")).includes("Foto 1 de 4"), "tocar la foto la abre a pantalla completa");
+      await pg.click("#v-sig"); await pg.waitForTimeout(150); ok((await pg.textContent(".dlg-c")).includes("Foto 2 de 4"), "en la foto grande, «Siguiente» funciona");
+      await pg.click(".dlg-c >> text=Cerrar"); ok(!(await pg.$(".dlg")), "se cierra");
+      ok((await pg.$$eval(".enlaces a.btn-3", L => L.length)) === 2, "«Ver en la web» y «Cómo llegar» son enlaces discretos");
+      await pg.context().close(); }
+    { // ¿Te acuerdas? bloqueado: dice cuántos faltan y lleva a poner sellos
+      const pg = await pagina(browser, { estado: ESTADO(1) }); await ir(pg, "#jugar");
+      const t = await pg.textContent('.juego-card[aria-disabled="true"]'); ok(t.includes("faltan 2 sellos"), "dice cuántos sellos faltan: " + t.slice(0, 80));
+      await pg.click("#j-poner"); await pg.waitForTimeout(250); ok(!!(await pg.$("#fin-marcar")), "«Poner sellos» abre el pasaporte en modo marcar");
+      await pg.context().close(); }
+    { // Mis viajes
+      const e = ESTADO(4); e.v.ferrol.f = "2024-03"; e.v.gredos.f = "2022"; e.v.cadiz.f = ""; e.v.ronda.f = "2024-09"; e.v.ronda.nota = "Una comida estupenda";
+      const pg = await pagina(browser, { estado: e }); await ponerFotosBD(pg, [{ pid: "ronda" }]); await ir(pg, "#viajes"); await pg.waitForTimeout(400);
+      const años = await pg.$$eval("#viajes-lista .grupo h2", L => L.map(x => x.textContent)); ok(años.join() === "2024,2022,Sin fecha", "agrupa por año, y «Sin fecha» al final: " + años);
+      const orden = await pg.$$eval(".viaje b", L => L.map(x => x.textContent)); ok(orden[0].includes("Ronda") && orden[1].includes("Ferrol"), "dentro del año, lo más reciente primero: " + orden.join(" | "));
+      ok(!!(await pg.$('.viaje[data-id="ronda"] .vi-f')), "si hay foto propia, se ve al lado");
+      ok((await pg.textContent("#viajes-lista")).includes("Una comida estupenda"), "se ve el recuerdo");
+      ok((await pg.$$eval(".viaje", L => L.every(b => b.getBoundingClientRect().height >= 64))), "las filas miden al menos 64 px");
+      await pg.click('.viaje[data-id="gredos"]'); await pg.waitForTimeout(250); ok((await pg.evaluate(() => location.hash)) === "#p/gredos" && (await pg.textContent(".volver")).includes("Mis viajes"), "desde la ficha se vuelve a «Mis viajes»");
+      await pg.context().close();
+      const v = await pagina(browser, { estado: ESTADO(0) }); await ir(v, "#viajes"); ok((await v.textContent("#main")).includes("Aún no hay viajes") && !!(await v.$("#v-marcar")), "sin sellos, explica y ofrece ponerlos"); await v.context().close(); }
+    { // Sello estampado: frase de ánimo y respeta «reducir movimiento»
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
+      await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }));
+      const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/#p/cuenca`); await pg.waitForSelector("h1");
+      await pg.click("#poner"); await pg.click('button[type="submit"]'); await pg.waitForTimeout(200);
+      ok((await pg.textContent(".estampa p")) === "¡Tu primer sello!", "la animación dice «¡Tu primer sello!»: " + await pg.textContent(".estampa p"));
+      const anim = await pg.$eval(".estampa svg", e => getComputedStyle(e).animationName); ok(anim === "none", "con «reducir movimiento» no hay animación: " + anim);
+      await ctx.close(); }
   } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
   await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });
   console.log(`navegador: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

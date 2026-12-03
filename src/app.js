@@ -79,6 +79,9 @@ const IC = {
   corazon: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   cartas: '<rect x="3" y="6" width="11" height="14" rx="2"/><path d="M10 6V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/>',
   web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+  casa: '<path d="M4 11 12 4l8 7M6 10v10h12V10M10 20v-6h4v6"/>',
+  der: '<path d="m10 5 7 7-7 7"/>',
+  viajes: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16"/>',
   ruta: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>'
 };
 const ico = (n, extra = "") => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
@@ -103,28 +106,35 @@ function sello(p, opts = {}){
   const nombre = p.nom.toUpperCase();
   const fs = nombre.length > 22 ? 7.4 : nombre.length > 16 ? 8.6 : 10;
   const rot = hecho ? ((hash(p.id) % 17) - 8) : 0;
-  const abajo = hecho ? (v && v.f ? fechaTexto(v.f).toUpperCase() : "✓ VISITADO") : (p.abierto ? "SIN SELLO" : "PRÓXIMAMENTE");
+  const abajo = hecho ? (v && v.f ? fechaTexto(v.f).toUpperCase() : "✓ VISITADO") : (p.abierto ? "" : "PRÓXIMAMENTE");
   const color = hecho ? "var(--tinta-sello)" : "var(--suave)";
+  const insignia = hecho && opts.insignia !== false
+    ? `<g aria-hidden="true"><circle cx="98" cy="98" r="15" fill="var(--tinta-sello)" stroke="var(--tarjeta)" stroke-width="3"/><path d="m90.5 98.5 5 5 9.5-10.5" fill="none" stroke="var(--tarjeta)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>` : "";
   return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(hecho ? "Sello de " + titulo(p) + (v && v.f ? ", " + fechaTexto(v.f) : "") : titulo(p) + ", sin sello")}" class="sello${hecho ? " puesto" : ""}">
-    <g transform="rotate(${rot} 60 60)" fill="none" stroke="${color}" ${hecho ? "" : 'opacity=".55"'}>
-      <circle cx="60" cy="60" r="55" stroke-width="${hecho ? 3.2 : 2}" ${hecho ? "" : 'stroke-dasharray="5 4"'}/>
-      <circle cx="60" cy="60" r="45" stroke-width="1.2"/>
+    <g transform="rotate(${rot} 60 60)" fill="none" stroke="${color}" ${hecho ? "" : 'opacity=".5"'}>
+      ${hecho ? `<circle cx="60" cy="60" r="55" fill="${color}" fill-opacity=".08" stroke="none"/>` : ""}
+      <circle cx="60" cy="60" r="55" stroke-width="${hecho ? 4.2 : 1.6}" ${hecho ? "" : 'stroke-dasharray="5 4"'}/>
+      <circle cx="60" cy="60" r="45" stroke-width="${hecho ? 1.6 : 1}"/>
       <path id="${id}t" d="M18 60a42 42 0 0 1 84 0" stroke="none"/>
       <path id="${id}b" d="M22 62a38 38 0 0 0 76 0" stroke="none"/>
       <text font-family="Georgia,serif" font-weight="700" font-size="${fs}" letter-spacing=".6" fill="${color}" stroke="none"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(nombre)}</textPath></text>
-      <text font-family="Georgia,serif" font-size="7.2" font-weight="700" letter-spacing=".8" fill="${color}" stroke="none"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(abajo)}</textPath></text>
-      <g stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -2)">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>
+      ${abajo ? `<text font-family="Georgia,serif" font-size="7.2" font-weight="700" letter-spacing=".8" fill="${color}" stroke="none"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(abajo)}</textPath></text>` : ""}
+      <g stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 ${abajo ? -2 : 2})">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>
       <path d="M13 60h5M102 60h5" stroke-width="2"/>
-    </g></svg>`;
+    </g>${insignia}</svg>`;
 }
-function selloBoton(p, desde){
-  const v = S.v[p.id];
-  return `<button type="button" class="sello-btn" data-ir="#p/${p.id}" data-desde="${desde}">${sello(p)}<span class="sn">${esc(p.nom)}</span>${v && v.f ? `<span class="sd">${esc(fechaTexto(v.f))}</span>` : ""}</button>`;
+// En el pasaporte, «marcando» = un toque pone o quita el sello (sin abrir la ficha)
+function selloBoton(p, desde, marcando){
+  const v = S.v[p.id], marca = marcando && p.abierto;
+  const sd = v && v.f ? fechaTexto(v.f) : (marca && v ? "✓ He estado" : "");
+  const at = marca ? `data-marca="${p.id}" aria-pressed="${!!v}"` : `data-ir="#p/${p.id}" data-desde="${desde}"`;
+  return `<button type="button" class="sello-btn${v ? " hecho" : ""}${marca ? " marcable" : ""}" data-id="${p.id}" ${at}>${sello(p)}<span class="sn">${esc(p.nom)}</span>${sd ? `<span class="sd">${esc(sd)}</span>` : ""}</button>`;
 }
 
 /* ---------- Rutas ---------- */
 let desde = store.get("paradores-desde", "#inicio");
-const NOMBRE_RUTA = {"#inicio": "Inicio", "#mapa": "Mapa", "#pasaporte": "Pasaporte", "#jugar": "Jugar"};
+const NOMBRE_RUTA = {"#inicio": "Inicio", "#mapa": "Mapa", "#pasaporte": "Pasaporte", "#jugar": "Jugar", "#viajes": "Mis viajes"};
+const TABS = [["#inicio", "Inicio", "casa"], ["#pasaporte", "Pasaporte", "libro"], ["#mapa", "Mapa", "mapa"], ["#jugar", "Jugar", "dado"]];
 function ruta(){ return location.hash || "#inicio"; }
 function ir(h){ if (location.hash === h) render(); else location.hash = h; }
 addEventListener("hashchange", render);
@@ -146,25 +156,41 @@ function cabecera(atras){
   }
   $("#abrir-ajustes").onclick = abrirAjustes;
 }
+// Barra de abajo: las cuatro secciones siempre a mano
+function tabActual(r){
+  if (r === "#pasaporte" || r === "#mapa" || r === "#jugar") return r;
+  if (r.startsWith("#juego/")) return "#jugar";
+  if (r.startsWith("#p/")) return TABS.some(t => t[0] === desde) ? desde : "#inicio";
+  return "#inicio";
+}
+function pintarTabs(actual){
+  $("#tabs").innerHTML = TABS.map(([h, t, i]) => `<button type="button" data-ir="${h}"${h === actual ? ' class="act" aria-current="page"' : ""}>${ico(i)}<span>${t}</span></button>`).join("");
+}
+function ajustarCab(){ document.documentElement.style.setProperty("--cab-h", ($("#cab").offsetHeight || 60) + "px"); }
+addEventListener("resize", ajustarCab);
 
 let juegoActivo = null;
 function render(){
   const r = ruta();
   if (!r.startsWith("#juego/")) juegoActivo = null;
+  if (r !== "#pasaporte") modoMarcar = false;
   const m = $("#main");
   selloN = 0;
-  if (r === "#mapa"){ cabecera("#inicio"); pintarMapa(m); }
-  else if (r === "#pasaporte"){ cabecera("#inicio"); pintarPasaporte(m); }
-  else if (r === "#jugar"){ cabecera("#inicio"); pintarJugar(m); }
+  if (r === "#mapa"){ cabecera(null); pintarMapa(m); }
+  else if (r === "#pasaporte"){ cabecera(null); pintarPasaporte(m); }
+  else if (r === "#jugar"){ cabecera(null); pintarJugar(m); }
+  else if (r === "#viajes"){ cabecera("#inicio"); pintarViajes(m); }
   else if (r.startsWith("#juego/")){ cabecera("#jugar"); empezarJuego(m, r.slice(7)); }
   else if (r.startsWith("#p/") && PID[r.slice(3)]){ cabecera(NOMBRE_RUTA[desde] ? desde : "#inicio"); pintarFicha(m, PID[r.slice(3)]); }
   else { cabecera(null); pintarInicio(m); }
+  pintarTabs(tabActual(r));
+  ajustarCab();
   const h = m.querySelector("h1");
   if (h && !primeraVez){ h.setAttribute("tabindex", "-1"); h.focus({preventScroll: true}); }
   primeraVez = false;
   scrollTo(0, 0);
 }
-let primeraVez = true;
+let primeraVez = true, modoMarcar = false;
 
 /* ---------- Inicio ---------- */
 function sueno(){
@@ -178,47 +204,54 @@ function pintarInicio(m){
   const s = sueno();
   m.innerHTML = `<section class="pantalla">
     <div id="ik-sitio"></div>
-    <div class="logo-p"><img src="logo-paradores.svg" alt="Paradores, hoteles y restaurantes, 1928" width="150" height="72"></div>
-    <h1 class="hola">Hola, ${esc(S.nombre || "Ana")}</h1>
-    <p class="sub">Tu pasaporte de Paradores</p>
+    <div class="saludo"><div><h1 class="hola">Hola, ${esc(S.nombre || "Ana")}</h1><p class="sub">Tu pasaporte de Paradores</p></div>
+      <img class="logo-mini" src="logo-paradores.svg" alt="Paradores, hoteles y restaurantes, 1928" width="96" height="46"></div>
     <div class="cuenta">
       <svg class="cuenta-sello" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="var(--tinta-sello)" stroke-width="3.2"/><circle cx="60" cy="60" r="45" fill="none" stroke="var(--tinta-sello)" stroke-width="1.2"/>
         <text x="60" y="68" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${n > 99 ? 32 : 40}" fill="var(--tinta-sello)">${n}</text></svg>
       <div class="cuenta-t" style="flex:1;min-width:0">
         <b>${n === 0 ? "Aún no hay sellos" : n === 1 ? "Has estado en 1 parador" : `Has estado en ${n} paradores`}</b>
-        <span>${n === 0 ? `Toca «Mi pasaporte» y marca los ${TOTAL} que conoces.` : n >= TOTAL ? "¡Los tienes todos!" : `de ${TOTAL} que hay en España. Te faltan ${TOTAL - n}.`}</span>
+        <span>${n === 0 ? `Marca los ${TOTAL} que conoces.` : n >= TOTAL ? "¡Los tienes todos!" : `de ${TOTAL}. Te faltan ${TOTAL - n}.`}</span>
         <div class="barra" role="img" aria-label="${pct} por ciento"><i style="width:${pct}%"></i></div>
       </div>
     </div>
-    <div class="menu-grande">
-      <button type="button" data-ir="#pasaporte"><span class="mg-ic">${ico("libro")}</span><span><b>Mi pasaporte</b><span>Pon un sello en cada parador donde has estado</span></span></button>
-      <button type="button" data-ir="#mapa"><span class="mg-ic">${ico("mapa")}</span><span><b>Mi mapa</b><span>Todos los paradores de España en el mapa</span></span></button>
-      <button type="button" data-ir="#jugar"><span class="mg-ic">${ico("dado")}</span><span><b>Jugar</b><span>Adivina paradores y repasa tus viajes</span></span></button>
+    <div class="acciones-inicio">
+      <button type="button" class="btn btn-1 btn-ancho" id="ini-marcar">⭐ ${n === 0 ? "Poner mi primer sello" : "Poner más sellos"}</button>
+      ${n ? `<button type="button" class="btn btn-2 btn-ancho" data-ir="#viajes">${ico("viajes")}Mis viajes</button>` : ""}
     </div>
     ${haceFaltaCopia() ? `<div class="consejo copia"><p><b>Guarda una copia de tus sellos</b><br>${ultimaCopia() ? "Hace tiempo que no haces una." : "Todavía no has hecho ninguna."} Así no se pierden tus recuerdos si cambias de iPhone o se borra la app.</p><button type="button" class="btn btn-2" id="ir-copia">Hacer la copia ahora</button></div>` : ""}
-    ${ult.length ? `<div class="seccion"><h2>Tus últimos sellos</h2></div><div class="fila-sellos">${ult.map(p => selloBoton(p, "#inicio")).join("")}</div>` : ""}
     ${s ? `<div class="seccion"><h2>Un parador para soñar</h2></div>
       <button type="button" class="sueno" data-ir="#p/${s.id}" data-desde="#inicio">${imgFoto(fotosDel(s)[0], 960, "")}<div><b>${esc(titulo(s))}</b><span>${esc(s.prov)} · ${esc(s.ed)}</span></div></button>
       <p class="cred-sueno">${credito(fotosDel(s)[0])}</p>` : ""}
+    ${ult.length ? `<div class="seccion"><h2>Tus últimos sellos</h2></div><div class="fila-sellos">${ult.map(p => selloBoton(p, "#inicio")).join("")}</div>` : ""}
     <div class="pie"><button type="button" id="pie-ajustes">Ajustes · Versión ${VERSION} · Novedades</button></div>
   </section>`;
   $("#pie-ajustes").onclick = abrirAjustes;
+  $("#ini-marcar").onclick = () => { modoMarcar = true; ir("#pasaporte"); };
   const bc = $("#ir-copia"); if (bc) bc.onclick = () => { abrirAjustes(); const g = $("#aj-copia"); g.scrollIntoView({block: "center"}); g.focus(); };
 }
 
 /* ---------- Pasaporte ---------- */
 let filtroPas = "todos", textoPas = "";
+const TXT_PAS = " Toca un parador para ver sus fotos y ponerle tu sello.";
 function pintarPasaporte(m){
   m.innerHTML = `<section class="pantalla"><h1>Mi pasaporte</h1>
-    <p class="sub">${nVisitados()} de ${TOTAL} sellos. Toca un parador para ver sus fotos y ponerle tu sello.</p>
+    <p class="sub" id="pas-sub">${nVisitados()} de ${TOTAL} sellos.${modoMarcar ? "" : TXT_PAS}</p>
+    ${modoMarcar
+      ? `<div class="marcando" role="status"><p><b>Estás poniendo sellos.</b> Toca cada parador en el que has estado; si te equivocas, vuelve a tocarlo. Cuándo fuiste y con quién lo puedes apuntar después, en la ficha de cada uno.</p><button type="button" class="btn btn-1 btn-ancho" id="fin-marcar">✓ Ya he terminado</button></div>`
+      : `<button type="button" class="btn btn-1 btn-ancho" id="marcar">⭐ Marcar los que conozco</button><p class="ayuda" style="margin:6px 2px 12px">Toca los paradores en los que has estado, uno detrás de otro.</p>`}
     <div class="filtros" role="group" aria-label="Qué paradores ver">
       <button type="button" data-f="todos">Todos</button><button type="button" data-f="si">Visitados</button><button type="button" data-f="no">Me faltan</button><button type="button" data-f="quiero">Quiero ir</button>
     </div>
     <label class="sr-only" for="buscar-pas">Buscar un parador</label>
     <input id="buscar-pas" class="buscar" type="search" placeholder="Buscar por nombre o provincia…" value="${esc(textoPas)}" autocomplete="off">
-    <div id="pas-lista" aria-live="polite"></div></section>`;
+    <div id="pas-ir"></div>
+    <div id="pas-lista"></div></section>`;
   $$(".filtros button", m).forEach(b => { b.setAttribute("aria-pressed", b.dataset.f === filtroPas); b.onclick = () => { filtroPas = b.dataset.f; $$(".filtros button", m).forEach(x => x.setAttribute("aria-pressed", x === b)); listaPas(); }; });
   $("#buscar-pas").oninput = e => { textoPas = e.target.value; listaPas(); };
+  const mk = $("#marcar"); if (mk) mk.onclick = () => { modoMarcar = true; render(); };
+  const fm = $("#fin-marcar"); if (fm) fm.onclick = () => { modoMarcar = false; render(); aviso(`Listo: ${nVisitados()} de ${TOTAL} sellos.`); };
+  $("#pas-lista").onclick = e => { const b = e.target.closest("[data-marca]"); if (b) marcarRapido(PID[b.dataset.marca]); };
   listaPas();
 }
 function norm(s){ return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
@@ -227,12 +260,75 @@ function listaPas(){
   let L = P.filter(p => filtroPas === "todos" || (filtroPas === "si" ? visitado(p) : filtroPas === "no" ? !visitado(p) && p.abierto : !!S.quiero[p.id]));
   if (t) L = L.filter(p => norm(p.nom + " " + p.prov + " " + p.ccaa).includes(t));
   const cont = $("#pas-lista");
-  if (!L.length){ cont.innerHTML = `<p class="vacio">${filtroPas === "quiero" && !t ? "Aún no has marcado ningún parador con «Quiero ir». Puedes hacerlo en la ficha de cada uno." : filtroPas === "si" && !t ? "Aún no hay sellos. Toca un parador de «Todos» para ponerle el primero." : "No hay ningún parador con ese nombre."}</p>`; return; }
-  cont.innerHTML = CCAA_ORDEN.map(c => {
+  // Salto directo a una comunidad
+  const grupos = CCAA_ORDEN.map((c, i) => [c, i]).filter(([c]) => L.some(p => p.ccaa === c));
+  $("#pas-ir").innerHTML = grupos.length > 1 ? `<label class="campo" for="ir-ccaa"><span>Ir a una comunidad</span><select id="ir-ccaa"><option value="">Elige una comunidad…</option>${grupos.map(([c, i]) => `<option value="${i}">${esc(c)}</option>`).join("")}</select></label>` : "";
+  const sel = $("#ir-ccaa");
+  if (sel) sel.onchange = () => { const g = sel.value && $("#g-" + sel.value); if (g) g.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); sel.value = ""; };
+  if (!L.length){ cont.innerHTML = `<p class="vacio">${filtroPas === "quiero" && !t ? "Aún no has marcado ningún parador con «Quiero ir». Puedes hacerlo en la ficha de cada uno." : filtroPas === "si" && !t ? "Aún no hay sellos. Toca «Todos» y marca los paradores en los que has estado." : "No hay ningún parador con ese nombre."}</p>`; return; }
+  cont.innerHTML = CCAA_ORDEN.map((c, i) => {
     const g = L.filter(p => p.ccaa === c); if (!g.length) return "";
     const tot = P.filter(p => p.ccaa === c && p.abierto), hechos = tot.filter(visitado).length;
-    return `<div class="grupo"><h2>${esc(c)}</h2><span>${hechos} de ${tot.length}</span></div><div class="sellos">${g.map(p => selloBoton(p, "#pasaporte")).join("")}</div>`;
+    return `<div class="grupo" id="g-${i}"><h2>${esc(c)}</h2><span data-cc="${i}">${hechos} de ${tot.length}</span></div><div class="sellos">${g.map(p => selloBoton(p, "#pasaporte", modoMarcar)).join("")}</div>`;
   }).join("");
+}
+function actualizarCuentas(){
+  const s = $("#pas-sub"); if (s) s.textContent = `${nVisitados()} de ${TOTAL} sellos.` + (modoMarcar ? "" : TXT_PAS);
+  $$("#pas-lista .grupo span[data-cc]").forEach(e => { const tot = P.filter(p => p.ccaa === CCAA_ORDEN[+e.dataset.cc] && p.abierto); e.textContent = `${tot.filter(visitado).length} de ${tot.length}`; });
+}
+// Un toque pone o quita el sello. Si ya tiene cosas apuntadas, antes se pregunta.
+function marcarRapido(p){
+  const v = S.v[p.id];
+  if (v && (v.f || v.con || v.nota)){
+    ventana(`<h2>¿Quitar el sello?</h2><p>Se borrará lo apuntado del ${esc(titulo(p))} (fecha, con quién y recuerdos). Tus fotos no se borran.</p>
+      <div class="acciones"><button type="button" class="btn btn-1" id="si-quitar">Sí, quitar el sello</button><button type="button" class="btn btn-2" data-cierra>No, dejarlo</button></div>`, "Quitar el sello");
+    $("#si-quitar").onclick = () => { delete S.v[p.id]; guardar(); cerrarVentana(); refrescarMarca(p); aviso("Sello quitado."); };
+    return;
+  }
+  if (v){ delete S.v[p.id]; guardar(); refrescarMarca(p); aviso(`Sello quitado de ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.`); return; }
+  S.v[p.id] = {f: "", con: "", nota: "", t: Date.now()};
+  guardar(); refrescarMarca(p, true);
+  aviso(`¡Sello puesto en ${p.nom}! Llevas ${nVisitados()} de ${TOTAL}.`);
+  if (navigator.vibrate) navigator.vibrate(20);
+}
+function refrescarMarca(p, nuevo){
+  const b = $(`.sello-btn[data-id="${p.id}"]`);
+  if (b){
+    b.outerHTML = selloBoton(p, "#pasaporte", true);
+    const nb = $(`.sello-btn[data-id="${p.id}"]`);
+    if (nb){ if (nuevo) nb.classList.add("recien"); nb.focus({preventScroll: true}); }
+  }
+  actualizarCuentas();
+}
+
+/* ---------- Mis viajes (recuerdos para repasar o imprimir) ---------- */
+async function pintarViajes(m){
+  const vis = Object.entries(S.v).filter(([id]) => PID[id]).map(([id, v]) => ({p: PID[id], v}));
+  const anio = x => x.v.f ? +x.v.f.slice(0, 4) : 0, mes = x => x.v.f && x.v.f.length === 7 ? +x.v.f.slice(5) : 0;
+  vis.sort((a, b) => anio(b) - anio(a) || mes(b) - mes(a) || (b.v.t || 0) - (a.v.t || 0));
+  if (!vis.length){
+    m.innerHTML = `<section class="pantalla"><h1>Mis viajes</h1><p class="vacio">Aún no hay viajes. Cuando pongas tus primeros sellos, aquí verás tus paradores ordenados por fecha.</p>
+      <button type="button" class="btn btn-1 btn-ancho" id="v-marcar">⭐ Poner mis sellos</button></section>`;
+    $("#v-marcar").onclick = () => { modoMarcar = true; ir("#pasaporte"); };
+    return;
+  }
+  const ccaas = new Set(vis.map(x => x.p.ccaa)).size;
+  const grupos = []; for (const x of vis){ const a = anio(x); if (!grupos.length || grupos[grupos.length - 1][0] !== a) grupos.push([a, []]); grupos[grupos.length - 1][1].push(x); }
+  m.innerHTML = `<section class="pantalla"><h1>Mis viajes</h1>
+    <p class="sub">${vis.length === 1 ? "1 parador" : vis.length + " paradores"}${ccaas > 1 ? ` en ${ccaas} comunidades` : ""}. Toca uno para ver o cambiar lo que apuntaste.</p>
+    <div class="acciones no-imprimir"><button type="button" class="btn btn-2" id="v-imprimir">🖨️ Imprimir o guardar en PDF</button></div>
+    <div id="viajes-lista">${grupos.map(([a, L]) => `<div class="grupo"><h2>${a ? a : "Sin fecha"}</h2><span>${L.length === 1 ? "1 parador" : L.length + " paradores"}</span></div>
+      <ul class="lista">${L.map(({p, v}) => `<li><button type="button" class="viaje" data-id="${p.id}" data-ir="#p/${p.id}" data-desde="#viajes"><span class="mini">${sello(p, {insignia: false})}</span>
+        <span class="vi-t"><b>${esc(titulo(p))}</b><span class="vi-s">${esc(p.prov)}${v.f ? " · " + esc(fechaTexto(v.f)) : ""}${v.con ? " · con " + esc(v.con) : ""}</span>${v.nota ? `<span class="vi-n">«${esc(v.nota)}»</span>` : ""}</span></button></li>`).join("")}</ul>`).join("")}</div></section>`;
+  $("#v-imprimir").onclick = () => window.print();
+  // Si tienes una foto tuya de ese parador, se ve al lado
+  try {
+    const todas = (await todasFotos()).filter(f => f.b instanceof Blob && f.b.size > 0);
+    if (ruta() !== "#viajes" || !$("#viajes-lista")) return;
+    urls.splice(0).forEach(u => URL.revokeObjectURL(u));
+    const primera = new Map(); todas.forEach(f => { if (!primera.has(f.pid)) primera.set(f.pid, f); });
+    $$(".viaje", m).forEach(b => { const f = primera.get(b.dataset.id); if (!f) return; const u = URL.createObjectURL(f.b); urls.push(u); b.insertAdjacentHTML("beforeend", `<img class="vi-f" src="${u}" alt="">`); });
+  } catch(e){}
 }
 
 /* ---------- Mapa ---------- */
@@ -240,7 +336,8 @@ let VB = null;
 function pintarMapa(m){
   const n = nVisitados();
   m.innerHTML = `<section class="pantalla"><h1>Mi mapa</h1>
-    <p class="sub">${n ? `Los ${n} con sello van en granate con ✓.` : "Cuando pongas sellos, saldrán aquí en granate con ✓."} Toca un punto para abrir el parador.</p>
+    <p class="sub">${n ? `Los puntos con ✓ son los ${n} que tienen tu sello.` : "Los que tengan tu sello llevarán ✓."} Toca un punto para abrir el parador.</p>
+    <label class="campo campo-zona" for="mapa-zona"><span>Ver una zona</span><select id="mapa-zona"><option value="">Toda España</option>${CCAA_ORDEN.filter(c => P.some(p => p.ccaa === c && p.x != null)).map(c => `<option>${esc(c)}</option>`).join("")}</select></label>
     <div class="mapa-caja" id="mapa-caja">
       <svg id="mapa-svg" viewBox="0 0 ${MAPA.W} ${MAPA.H}" role="img" aria-label="Mapa de España con los paradores. Debajo está la misma lista por comunidades.">
         <path class="m-tierra" d="${MAPA.tierra}"/><path class="m-ccaa" d="${MAPA.ccaa}"/><path class="m-marco" d="${MAPA.marco}"/>
@@ -252,7 +349,6 @@ function pintarMapa(m){
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--tarjeta)" stroke="var(--suave)" stroke-width="2.2"/></svg>Sin sello</span>
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="var(--oro)" stroke-width="2" stroke-dasharray="2 2"/></svg>Aún sin abrir</span>
     </div>
-    <p class="consejo">Para ver mejor una zona, toca <b>+</b> o separa dos dedos sobre el mapa. Con un dedo lo mueves.</p>
     <h2 style="margin-top:18px">Por comunidades</h2>
     <div id="mapa-lista">${CCAA_ORDEN.map(c => { const g = P.filter(p => p.ccaa === c); if (!g.length) return "";
       return `<div class="grupo"><h3>${esc(c)}</h3><span>${g.filter(visitado).length} de ${g.filter(p => p.abierto).length}</span></div><ul class="lista">${g.map(p => `<li><button type="button" data-ir="#p/${p.id}" data-desde="#mapa"><span class="mini">${sello(p)}</span><span><b>${esc(titulo(p))}</b><span>${esc(p.prov)}${visitado(p) ? " · ✓ con sello" : ""}</span></span></button></li>`).join("")}</ul>`; }).join("")}</div>
@@ -261,16 +357,19 @@ function pintarMapa(m){
   puntosMapa(); gestosMapa();
 }
 function escalaPx(){ const svg = $("#mapa-svg"); return svg.clientWidth / VB[2]; }
+const escalaPunto = () => PREF.letra === "muy" ? 1.25 : 1;
 function puntosMapa(){
   const svg = $("#mapa-svg"); if (!svg) return;
   svg.setAttribute("viewBox", VB.join(" "));
-  const k = escalaPx() || 0.4, r = 5.5 / k, rv = 8 / k;
+  const k = escalaPx() || 0.4, ms = escalaPunto(), r = 8.5 * ms / k, rv = 12 * ms / k;
   const orden = P.slice().sort((a, b) => visitado(a) - visitado(b));
+  const nombres = VB[2] <= MAPA.W / 2.8;                          // con el mapa muy acercado, se ponen los nombres
+  const dentro = p => p.x > VB[0] - 20 && p.x < VB[0] + VB[2] + 20 && p.y > VB[1] - 20 && p.y < VB[1] + VB[3] + 20;
   $("#m-puntos").innerHTML = orden.map(p => {
     const v = visitado(p), rr = v ? rv : r;
-    const chk = v ? `<path d="M${p.x - rr * .45} ${p.y} l${rr * .3} ${rr * .32} l${rr * .55} -${rr * .6}" style="stroke-width:${2 / k}"/>` : "";
-    return `<g class="m-p${v ? " v" : ""}${p.abierto ? "" : " n"}"><circle class="f" cx="${p.x}" cy="${p.y}" r="${rr}" style="stroke-width:${(v ? 1.5 : 1.8) / k}"/>${chk}</g>`;
-  }).join("");
+    const chk = v ? `<path d="M${p.x - rr * .45} ${p.y} l${rr * .3} ${rr * .32} l${rr * .55} -${rr * .6}" style="stroke-width:${2.4 / k}"/>` : "";
+    return `<g class="m-p${v ? " v" : ""}${p.abierto ? "" : " n"}"><circle class="f" cx="${p.x}" cy="${p.y}" r="${rr}" style="stroke-width:${(v ? 1.5 : 2) / k}"/>${chk}</g>`;
+  }).join("") + (nombres ? orden.filter(dentro).map(p => `<text class="m-t" x="${p.x + (visitado(p) ? rv : r) + 3 / k}" y="${p.y + 4.5 / k}" font-size="${13 * ms / k}" stroke-width="${3.5 / k}" aria-hidden="true">${esc(p.nom)}</text>`).join("") : "");
 }
 function gestosMapa(){
   const caja = $("#mapa-caja"), svg = $("#mapa-svg");
@@ -283,7 +382,15 @@ function gestosMapa(){
   }
   function zoom(f, cx, cy){ const [x, y] = cx == null ? [VB[0] + VB[2] / 2, VB[1] + VB[3] / 2] : aSvg(cx, cy);
     const nw = VB[2] / f, nh = nw * MAPA.H / MAPA.W; VB = [x - (x - VB[0]) / f, y - (y - VB[1]) / f, nw, nh]; limitar(); }
-  $("#z-mas").onclick = () => zoom(1.6); $("#z-menos").onclick = () => zoom(1 / 1.6); $("#z-todo").onclick = () => { VB = [0, 0, MAPA.W, MAPA.H]; limitar(); };
+  function zona(c){                                                 // acerca el mapa a una comunidad
+    const L = P.filter(p => p.ccaa === c && p.x != null);
+    if (!L.length){ VB = [0, 0, MAPA.W, MAPA.H]; return limitar(); }
+    const xs = L.map(p => p.x), ys = L.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const w = Math.max((x1 - x0) * 1.5 + 90, ((y1 - y0) * 1.5 + 90) * MAPA.W / MAPA.H, MAPA.W / 6), h = w * MAPA.H / MAPA.W;
+    VB = [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h]; limitar();
+  }
+  $("#mapa-zona").onchange = e => zona(e.target.value);
+  $("#z-mas").onclick = () => zoom(1.6); $("#z-menos").onclick = () => zoom(1 / 1.6); $("#z-todo").onclick = () => { VB = [0, 0, MAPA.W, MAPA.H]; $("#mapa-zona").value = ""; limitar(); };
   svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); mov = 0;
     if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), vb: VB.slice(), c: aSvg((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)}; } });
   svg.addEventListener("pointermove", e => {
@@ -299,7 +406,7 @@ function gestosMapa(){
   const fin = e => {
     if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
     if (e.type === "pointerup" && mov <= 8 && pts.size === 0){
-      const [x, y] = aSvg(e.clientX, e.clientY), k = escalaPx(), rad = 26 / k;
+      const [x, y] = aSvg(e.clientX, e.clientY), k = escalaPx(), rad = 30 * escalaPunto() / k;
       const cerca = P.map(p => [p, Math.hypot(p.x - x, p.y - y)]).filter(([, d]) => d < rad).sort((a, b) => a[1] - b[1]).map(([p]) => p);
       if (cerca.length === 1){ desde = "#mapa"; store.set("paradores-desde", desde); ir("#p/" + cerca[0].id); }
       else if (cerca.length > 1) elegirCerca(cerca.slice(0, 8));
@@ -320,8 +427,8 @@ function pintarFicha(m, p){
   m.innerHTML = `<section class="pantalla">
     <h1 class="ficha-tit">${esc(titulo(p))}</h1>
     <p class="sub">${esc(p.prov)}${p.ccaa !== p.prov ? " · " + esc(p.ccaa) : ""}</p>
-    ${fs.length ? `<div class="fotos" tabindex="0" aria-label="Fotos (desliza para ver más)">${fs.map((f, i) => `<figure>${imgFoto(f, 960, f.pie ? f.pie : `Foto ${i + 1} de ${fs.length} del ${titulo(p)}`)}<figcaption>${credito(f)}</figcaption></figure>`).join("")}</div>
-      ${fs.length > 1 ? `<p class="ayuda">Desliza las fotos hacia un lado para ver ${fs.length === 2 ? "la otra" : "las demás"}.</p>` : ""}`
+    ${fs.length ? `<div class="fotos" id="fotos" tabindex="0" role="group" aria-label="Fotos del parador">${fs.map((f, i) => `<figure><button type="button" class="foto-btn" data-i="${i}" aria-label="Ver la foto ${i + 1} de ${fs.length} a pantalla completa">${imgFoto(f, 960, f.pie ? f.pie : `Foto ${i + 1} de ${fs.length} del ${titulo(p)}`)}</button><figcaption>${credito(f)}</figcaption></figure>`).join("")}</div>
+      ${fs.length > 1 ? `<div class="gal-nav"><button type="button" class="btn btn-2 btn-p" id="f-ant">${ico("atras")}Anterior</button><span id="f-cuenta" aria-live="polite">Foto 1 de ${fs.length}</span><button type="button" class="btn btn-2 btn-p" id="f-sig">Siguiente${ico("der")}</button></div>` : `<p class="ayuda" style="margin-top:6px">Toca la foto para verla grande.</p>`}`
       : `<div class="sin-foto"><div>${sello(p, {forzar: false})}<p>Todavía no hay fotos libres de este parador. Puedes ver las suyas en la web de Paradores.</p></div></div>`}
     <dl class="datos"><dt>Edificio</dt><dd>${esc(p.ed)}</dd>
       <dt>${p.abierto ? "Parador desde" : "Apertura"}</dt><dd>${p.abierto ? p.anio : "Aún no ha abierto"}</dd></dl>
@@ -332,15 +439,38 @@ function pintarFicha(m, p){
       <p class="ayuda">Se guardan solo en este iPhone. Haz de vez en cuando una copia en Ajustes.</p></div>
     <div class="enlaces">
       <button type="button" class="btn btn-2" id="quiero" aria-pressed="${!!S.quiero[p.id]}">${ico("corazon")}${S.quiero[p.id] ? "✓ En «Quiero ir»" : "Quiero ir"}</button>
-      ${p.web ? `<a class="btn btn-2" href="https://paradores.es/es/${p.web}" target="_blank" rel="noopener">${ico("web")}Ver en la web de Paradores<span class="sr-only"> (se abre fuera de la app)</span></a>` : ""}
-      <a class="btn btn-2" href="https://maps.apple.com/?q=${encodeURIComponent(titulo(p))}&ll=${p.lat},${p.lon}" target="_blank" rel="noopener">${ico("ruta")}Cómo llegar<span class="sr-only"> (abre Mapas)</span></a>
+      ${p.web ? `<a class="btn btn-3" href="https://paradores.es/es/${p.web}" target="_blank" rel="noopener">${ico("web")}Ver en la web de Paradores<span class="sr-only"> (se abre fuera de la app)</span></a>` : ""}
+      <a class="btn btn-3" href="https://maps.apple.com/?q=${encodeURIComponent(titulo(p))}&ll=${p.lat},${p.lon}" target="_blank" rel="noopener">${ico("ruta")}Cómo llegar<span class="sr-only"> (abre Mapas)</span></a>
     </div>
   </section>`;
   cajaVisita(p);
   pintarMisFotos(p);
+  galeria(p);
   $("#subir-fotos").onchange = e => subirFotos(p, e.target.files);
   $("#quiero").onclick = () => { if (S.quiero[p.id]) delete S.quiero[p.id]; else S.quiero[p.id] = 1; guardar();
     const b = $("#quiero"); b.setAttribute("aria-pressed", !!S.quiero[p.id]); b.innerHTML = ico("corazon") + (S.quiero[p.id] ? "✓ En «Quiero ir»" : "Quiero ir"); };
+}
+function galeria(p){
+  const g = $("#fotos"); if (!g) return;
+  $$(".foto-btn", g).forEach(b => b.onclick = () => verFoto(p, +b.dataset.i));
+  const fig = $$("figure", g), n = fig.length;
+  const actual = () => { const c = g.getBoundingClientRect(); let mejor = 0, d0 = 1e9;
+    fig.forEach((f, i) => { const r = f.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - (c.left + c.width / 2)); if (d < d0){ d0 = d; mejor = i; } }); return mejor; };
+  const ver = i => { const f = fig[Math.max(0, Math.min(n - 1, i))]; g.scrollTo({left: f.offsetLeft - (g.clientWidth - f.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); };
+  const cuenta = $("#f-cuenta"); if (!cuenta) return;
+  let t = null;
+  g.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { cuenta.textContent = `Foto ${actual() + 1} de ${n}`; }); }, {passive: true});
+  $("#f-ant").onclick = () => ver(actual() - 1);
+  $("#f-sig").onclick = () => ver(actual() + 1);
+}
+function verFoto(p, i){
+  const fs = p.fotos, f = fs[i], n = fs.length;
+  ventana(`<h2>${esc(titulo(p))}</h2>
+    <img class="foto-grande" src="${fotoUrl(f, 960)}" alt="${esc(f.pie ? f.pie : `Foto ${i + 1} de ${n} del ${titulo(p)}`)}" crossorigin="anonymous">
+    <p class="q-cred">${credito(f)}</p>
+    <div class="gal-nav">${n > 1 ? `<button type="button" class="btn btn-2 btn-p" id="v-ant">${ico("atras")}Anterior</button><span>Foto ${i + 1} de ${n}</span><button type="button" class="btn btn-2 btn-p" id="v-sig">Siguiente${ico("der")}</button>` : ""}</div>
+    <div class="acciones"><button type="button" class="btn btn-1" data-cierra>Cerrar</button></div>`, "Foto a pantalla completa");
+  if (n > 1){ $("#v-ant").onclick = () => verFoto(p, (i + n - 1) % n); $("#v-sig").onclick = () => verFoto(p, (i + 1) % n); }
 }
 function cajaVisita(p){
   const c = $("#caja-visita"), v = S.v[p.id];
@@ -392,11 +522,13 @@ function formVisita(p){
   };
 }
 function estampar(p){
-  const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = sello(p); d.setAttribute("aria-hidden", "true");
+  const n = nVisitados(), reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frase = n >= TOTAL ? "¡Los tienes todos!" : n === 1 ? "¡Tu primer sello!" : n % 10 === 0 ? `¡Ya son ${n} paradores!` : `Llevas ${n} de ${TOTAL}`;
+  const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = `<div class="est-c">${sello(p)}<p>${esc(frase)}</p></div>`; d.setAttribute("aria-hidden", "true");
   document.body.appendChild(d);
-  aviso(`¡Sello puesto! Ya llevas ${nVisitados()} de ${TOTAL}.`);
-  if (navigator.vibrate) navigator.vibrate(30);
-  setTimeout(() => d.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : 1400);
+  aviso(`¡Sello puesto! Ya llevas ${n} de ${TOTAL}.`);
+  if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+  setTimeout(() => d.remove(), reducido ? 1300 : 1900);
 }
 
 /* ---------- Mis fotos (IndexedDB, solo en este aparato) ---------- */
@@ -526,11 +658,12 @@ function pintarJugar(m){
   const nsellos = Object.keys(S.v).filter(id => PID[id]).length;
   m.innerHTML = `<section class="pantalla"><h1>Jugar</h1><p class="sub">Sin prisas: no hay reloj. Elige un juego.</p>
     <div class="juegos">${Object.entries(JUEGOS).map(([k, j]) => {
-      const bloq = k === "recuerdos" && nsellos < 3;
+      const bloq = k === "recuerdos" && nsellos < 3, falta = 3 - nsellos;
       const rec = S.rec[k];
-      return `<button type="button" class="juego-card" data-ir="#juego/${k}" ${bloq ? 'aria-disabled="true"' : ""}><span class="jc-ic">${ico(j.ic)}</span><span><b>${j.nombre}</b><span>${bloq ? "Pon al menos 3 sellos (mejor con fecha y con quién fuiste) para jugar a este." : j.desc}</span>${rec ? `<span>Tu mejor resultado: ${esc(rec)}</span>` : ""}</span></button>`;
+      return `<button type="button" class="juego-card" data-ir="#juego/${k}" ${bloq ? 'aria-disabled="true"' : ""}><span class="jc-ic">${ico(j.ic)}</span><span><b>${j.nombre}</b><span>${bloq ? `Te ${falta === 1 ? "falta 1 sello" : "faltan " + falta + " sellos"} para jugar a este. Cuantos más datos apuntes (fecha, con quién fuiste), mejores preguntas.` : j.desc}</span>${rec ? `<span>Tu mejor resultado: ${esc(rec)}</span>` : ""}</span></button>${bloq ? `<button type="button" class="btn btn-1 btn-ancho" id="j-poner">⭐ Poner sellos</button>` : ""}`;
     }).join("")}</div></section>`;
   $$('.juego-card[aria-disabled="true"]', m).forEach(b => b.addEventListener("click", e => { e.stopImmediatePropagation(); aviso("Primero pon al menos 3 sellos en tu pasaporte."); }, true));
+  const jp = $("#j-poner"); if (jp) jp.onclick = () => { modoMarcar = true; ir("#pasaporte"); };
 }
 function preguntasFoto(){
   const pool = barajar(ABIERTOS.filter(p => fotosDel(p).length));
@@ -550,7 +683,7 @@ function empezarJuego(m, k){
   if (!JUEGOS[k]) return ir("#jugar");
   if (k === "parejas") return jugarParejas(m);
   const Q = k === "foto" ? preguntasFoto() : k === "donde" ? preguntasDonde() : preguntasRecuerdos();
-  if (k === "recuerdos" && Q.length < 3){ m.innerHTML = `<section class="pantalla"><h1>${JUEGOS[k].nombre}</h1><p>Para este juego hacen falta al menos 3 sellos en tu pasaporte, mejor con la fecha y con quién fuiste.</p><button type="button" class="btn btn-1 btn-ancho" data-ir="#pasaporte">Ir a mi pasaporte</button></section>`; return; }
+  if (k === "recuerdos" && Q.length < 3){ m.innerHTML = `<section class="pantalla"><h1>${JUEGOS[k].nombre}</h1><p>Para este juego hacen falta al menos 3 sellos en tu pasaporte, mejor con la fecha y con quién fuiste.</p><button type="button" class="btn btn-1 btn-ancho" id="j-poner">⭐ Poner sellos</button></section>`; $("#j-poner").onclick = () => { modoMarcar = true; ir("#pasaporte"); }; return; }
   juegoActivo = {k, Q, i: 0, bien: 0, hecho: false, respondida: false};
   pregunta(m);
 }
