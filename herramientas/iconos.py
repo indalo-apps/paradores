@@ -1,18 +1,19 @@
-# Genera los iconos y la imagen para compartir a partir de un SVG propio (sello con torre)
+# Genera los iconos y la imagen para compartir a partir del logotipo oficial (emblema y palabra)
 import asyncio
 from playwright.async_api import async_playwright
-TORRE = '<path d="M44 82V58h32v24M44 58v-7h6v7M57 58v-7h6v7M70 58v-7h6v7M55 82v-8a5 5 0 0 1 10 0v8"/>'
+# Icono con el emblema y la palabra del logotipo oficial de Paradores (logo-paradores.svg, con su autorización):
+# crema sobre granate, sin depender del color (claro sobre oscuro).
+import re, pathlib
+_LOGO = pathlib.Path(__file__).resolve().parent.parent.joinpath("logo-paradores.svg").read_text(encoding="utf-8")
+_G = re.search(r"(<g transform.*?</g>)", _LOGO, re.S).group(1).replace('fill="#000000"', 'fill="#f7ecd8"')
 def icono(fondo=True, k=1.0):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1024" height="1024">
   <rect width="120" height="120" fill="#7a1f2b"/>
   <radialGradient id="g" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#9a2d3b"/><stop offset="1" stop-color="#6a1824"/></radialGradient>
   <rect width="120" height="120" fill="url(#g)"/>
-  <g transform="translate(60 60) scale({k}) rotate(-8) translate(-60 -60)" fill="none" stroke="#f7ecd8" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="60" cy="60" r="44" stroke-width="4"/><circle cx="60" cy="60" r="36" stroke-width="1.6"/>
-    <g stroke-width="3.6" transform="translate(60 61) scale(1.15) translate(-60 -64)">{TORRE}</g>
-    <path d="M18 60h6M96 60h6" stroke-width="2.4"/>
-    <circle cx="60" cy="27" r="2" fill="#f7ecd8" stroke="none"/><circle cx="50" cy="29" r="1.4" fill="#f7ecd8" stroke="none"/><circle cx="70" cy="29" r="1.4" fill="#f7ecd8" stroke="none"/>
-    <circle cx="60" cy="93" r="2" fill="#f7ecd8" stroke="none"/><circle cx="50" cy="91" r="1.4" fill="#f7ecd8" stroke="none"/><circle cx="70" cy="91" r="1.4" fill="#f7ecd8" stroke="none"/>
+  <g transform="translate(60 60) scale({k}) translate(-60 -60)">
+    <svg x="32" y="35.7" width="56" height="28" viewBox="478 10 394 197">{_G}</svg>
+    <svg x="19" y="72.7" width="82" height="11.6" viewBox="35 310 1275 180">{_G}</svg>
   </g></svg>'''
 OG = f'''<html><body style="margin:0"><div style="width:1200px;height:630px;display:flex;align-items:center;gap:60px;padding:0 80px;box-sizing:border-box;background:#f7f1e6;font-family:Georgia,serif;color:#2a211c">
 <div style="width:360px;height:360px;border-radius:80px;overflow:hidden;flex:none;box-shadow:0 20px 50px -20px rgba(60,20,20,.6)">{icono().replace('width="1024" height="1024"','width="360" height="360"')}</div>
