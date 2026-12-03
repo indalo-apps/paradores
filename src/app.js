@@ -16,8 +16,8 @@ const ABIERTOS = P.filter(p => p.abierto && p.espana); // los que cuentan para e
 const TOTAL = ABIERTOS.length;
 // Comunidades por orden alfabético, con el nombre corto con el que se busca (Madrid, no «Comunidad de Madrid»)
 const CCAA_NOM = {"Comunidad de Madrid": "Madrid", "Comunidad Valenciana": "Valencia", "Región de Murcia": "Murcia", "Islas Baleares": "Baleares"};
-const ccNom = c => CCAA_NOM[c] || c;
-const CCAA_ORDEN = ["Galicia","Asturias","Cantabria","País Vasco","Navarra","La Rioja","Aragón","Cataluña","Castilla y León","Comunidad de Madrid","Castilla-La Mancha","Extremadura","Comunidad Valenciana","Región de Murcia","Andalucía","Islas Baleares","Canarias","Ceuta","Melilla","Portugal"].sort((a, b) => ordenAZ(ccNom(a), ccNom(b)));
+const ccNom = c => c === "Portugal" ? "Portugal (otro país)" : CCAA_NOM[c] || c;
+const CCAA_ORDEN = ["Galicia","Asturias","Cantabria","País Vasco","Navarra","La Rioja","Aragón","Cataluña","Castilla y León","Comunidad de Madrid","Castilla-La Mancha","Extremadura","Comunidad Valenciana","Región de Murcia","Andalucía","Islas Baleares","Canarias","Ceuta","Melilla","Portugal"].sort((a, b) => (a === "Portugal") - (b === "Portugal") || ordenAZ(ccNom(a), ccNom(b)));   // Portugal no es una comunidad: va al final
 
 /* ---------- Lo guardado ---------- */
 const CLAVE = "paradores-v1";
@@ -326,7 +326,7 @@ async function pintarViajes(m){
     $("#v-marcar").onclick = () => { modoMarcar = true; ir("#pasaporte"); };
     return;
   }
-  const ccaas = new Set(vis.map(x => x.p.ccaa)).size;
+  const ccaas = new Set(vis.filter(x => x.p.espana).map(x => x.p.ccaa)).size;
   const grupos = []; for (const x of vis){ const a = anio(x); if (!grupos.length || grupos[grupos.length - 1][0] !== a) grupos.push([a, []]); grupos[grupos.length - 1][1].push(x); }
   m.innerHTML = `<section class="pantalla"><h1>Mis viajes</h1>
     <p class="sub">${vis.length === 1 ? "1 parador" : vis.length + " paradores"}${ccaas > 1 ? ` en ${ccaas} comunidades` : ""}. Toca uno para ver o cambiar lo que apuntaste.</p>
