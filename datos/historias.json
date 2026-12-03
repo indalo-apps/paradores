@@ -86,5 +86,33 @@
   "tui": {
     "t": "Tui fue una población de gran importancia en la Edad Media, foco del comercio y de la defensa frente a Portugal, con quien hace frontera. Su casco histórico, de calles empedradas y casas blasonadas, conserva la catedral de Santa María, la única de la provincia de Pontevedra. El edificio del Parador reproduce fielmente la arquitectura de un pazo tradicional gallego.",
     "f": "https://paradores.es/es/parador-de-tui"
+  },
+  "bielsa": {
+    "t": "El Parador de Bielsa se levantó en 1968 con aire de refugio de montaña, a base de piedra y madera, a los pies del Monte Perdido y a la entrada del Parque Nacional de Ordesa y Monte Perdido, Patrimonio de la Humanidad. Se renovó en 2002, ampliando habitaciones y restaurante, y volvió a cerrar en enero de 2025 para una gran reforma de eficiencia energética y accesibilidad, con calefacción de biomasa incluida. Reabrió el 31 de julio de 2025. En la villa destaca la ermita románica de Nuestra Señora de Pineta.",
+    "f": "https://paradores.es/es/parador-de-bielsa"
+  },
+  "alcaniz": {
+    "t": "El Parador ocupa el castillo-convento que la Orden de Calatrava levantó en lo alto del cerro Pui Pinos entre los siglos XII y XIII, cuando dominaba Alcañiz. Conserva la torre del homenaje original, la torre-campanario y el Palacio de los Comendadores, además del claustro románico. Entre sus tesoros están las pinturas murales góticas del siglo XIV que cubren varias salas. La habitación «Alfonso el Batallador» ocupa la torre sureste, con vistas a la ciudad y al río Guadalope.",
+    "f": "https://paradores.es/es/parador-de-alcaniz"
+  },
+  "teruel": {
+    "t": "El Parador de Teruel se inauguró en septiembre de 1956, dentro de los planes de impulso turístico de los años cincuenta. Su emplazamiento, en una loma a tres kilómetros del casco urbano, tiene origen en la Guerra Civil: un teniente coronel que combatió en la batalla de Teruel propuso el lugar donde había estado instalada la artillería que contribuyó a recuperar la ciudad. El edificio es un palacete de inspiración mudéjar, con jardines de cedros, y ofrece un compendio del arte mudéjar de la ciudad.",
+    "f": "https://paradores.es/es/blog/parador-de-teruel-un-emplazamiento-artillero-con-vistas"
+  },
+  "sos-del-rey-catolico": {
+    "t": "El Parador está en una casa solariega aragonesa dentro de las murallas de Sos, villa declarada Conjunto Histórico-Artístico y conservada casi intacta, con siete puertas medievales y la torre del homenaje sobre el horizonte. Aquí nació Fernando II de Aragón, el futuro Fernando el Católico, el 10 de marzo de 1452 en el Palacio de Sada, hoy centro de interpretación, y de ahí viene el nombre del pueblo. El edificio, de piedra con balcones de madera, mira a los campos de las Cinco Villas.",
+    "f": "https://paradores.es/es/blog/un-fin-de-semana-en-el-parador-de-sos-del-rey-catolico"
+  },
+  "carmona": {
+    "t": "El Parador ocupa el Alcázar del Rey Don Pedro, sobre el escarpe de Los Alcores. El enclave fue primero una acrópolis turdetano-púnica y luego residencia del rey taifa de Carmona. Pedro I de Castilla, el impulsor del alcázar de Sevilla, lo reedificó y lo hizo su residencia favorita. En el siglo XIX los terremotos y los expolios lo arruinaron, y renació como Parador, inaugurado en 1976, con un cuidado estilo andalusí. Conserva un patio musulmán y una fuente mudéjar de valor histórico-artístico.",
+    "f": "https://paradores.es/es/parador-de-carmona"
+  },
+  "casa-da-insua": {
+    "t": "Casa da Ínsua, en Penalva do Castelo, es una casa solariega barroca levantada en la segunda mitad del siglo XVIII por Luis de Alburquerque de Mello Pereira e Cáceres, que fue después gobernador y capitán general de Mato Grosso, en Brasil. Conserva las dos torres originales, un enorme patio y la fachada de grandes ventanales. Tras restaurarse en 2009, se convirtió en Parador en 2015, el primero de la red fuera de España. Un museo cuenta la historia de la casa y la familia, y la finca produce su propio vino.",
+    "f": "https://paradores.es/es/parador-casa-da-insua"
+  },
+  "lerma": {
+    "t": "El Parador ocupa el Palacio Ducal que el duque de Lerma, valido de Felipe III, mandó construir a comienzos del siglo XVII sobre un antiguo castillo medieval. Su influjo fue tal que logró dotarlo de cuatro torres, cuando solo los reyes podían tener más de dos. El palacio, hoy Bien de Interés Cultural, tiene unos 210 balcones y despertó la envidia de la corte. Aquí se casó Luis de Borbón, hijo de Felipe V, con Luisa Isabel de Orleans, y nació la infanta Margarita. En su patio se estrenaron obras de Lope de Vega, y en 1809 se instaló Napoleón.",
+    "f": "https://paradores.es/es/blog/por-que-el-parador-de-lerma-es-tan-especial"
   }
 }
