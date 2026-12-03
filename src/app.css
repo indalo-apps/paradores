@@ -332,3 +332,16 @@ div.fila-med{border-style:dashed}
 @media (prefers-reduced-motion:reduce){.detalle .q-foto{transition:none}}
 .fb-exp{display:block;font-weight:400;margin-top:4px}
 .estampa .est-med{font-size:1.2em}
+
+/* Versión 1.14: sopa de letras */
+.sopa{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;max-width:440px;margin:8px auto}
+.sp-c{aspect-ratio:1;min-height:44px;padding:0;border:2px solid var(--linea);border-radius:10px;background:var(--tarjeta);color:var(--tinta);font-family:var(--serif);font-weight:700;font-size:1.35em;line-height:1;display:grid;place-items:center}
+.sp-c.ini{background:var(--oro);border-color:var(--vino);color:#000;outline:3px solid var(--vino);outline-offset:-1px}
+.sp-c.pista{outline:4px double var(--vino);outline-offset:1px}
+.sp-c.hecha{background:color-mix(in srgb,var(--bien) 22%,var(--tarjeta));border-color:var(--bien);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.sp-h{font-size:1.1em;margin:14px 0 6px}
+.sp-lista{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sp-lista li{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta);font-weight:700;letter-spacing:.04em}
+.sp-ck{flex:none;width:1.2em;color:var(--bien);font-weight:800}
+.sp-lista li.hecha{border-color:var(--bien)}
+.sp-lista li.hecha .sp-w{text-decoration:line-through;text-decoration-thickness:2px}

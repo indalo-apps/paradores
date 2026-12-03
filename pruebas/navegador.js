@@ -46,7 +46,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       const et = `${vp.width}×${vp.height} ${tema}`;
       const pg = await pagina(browser, { vp, tema, estado: ESTADO(4) });
       await pg.addScriptTag({ content: AXE });
-      const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#viajes", "mis viajes"], ["#medallas", "medallas"], ["#cifras", "cifras"], ["#juego/detalle", "un detalle"], ["#juego/antes", "qué era antes"], ["#juego/parejas", "parejas"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
+      const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#viajes", "mis viajes"], ["#medallas", "medallas"], ["#cifras", "cifras"], ["#juego/detalle", "un detalle"], ["#juego/antes", "qué era antes"], ["#juego/parejas", "parejas"], ["#juego/sopa", "sopa de letras"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
       for (const [h, nombre] of [...pantallas, ["ajustes", "ajustes"], ["form", "formulario del sello"]]) {
         if (h === "ajustes"){ await ir(pg, "#inicio"); await pg.click("#abrir-ajustes"); }
         else if (h === "form"){ await pg.keyboard.press("Escape"); await ir(pg, "#p/cuenca"); await pg.click("#poner"); }
@@ -393,7 +393,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
 
     { // Juegos nuevos
       const pg = await pagina(browser, { estado: ESTADO(0) }); await ir(pg, "#jugar");
-      ok((await pg.$$(".juego-card")).length === 6, "ahora hay seis juegos: " + (await pg.$$(".juego-card")).length);
+      ok((await pg.$$(".juego-card")).length === 7, "ahora hay siete juegos: " + (await pg.$$(".juego-card")).length);
       const r = await pg.evaluate(() => { let mal = 0, n = 0; for (let i = 0; i < 100; i++) { const Q = preguntasAntes(); n += Q.length; for (const q of Q) if (q.op.length !== 4 || new Set(q.op).size !== 4 || !q.op.includes(q.ok) || !q.exp || !q.foto) mal++; if (Q.length !== 10) mal++; } return { mal, n }; });
       ok(r.mal === 0, "«¿Qué era antes?» siempre da 10 preguntas con 4 opciones distintas y explicación: " + JSON.stringify(r));
       await ir(pg, "#juego/antes"); ok(!!(await pg.$(".q-foto")) && (await pg.textContent(".pregunta")).includes("antes de ser parador"), "sale foto y pregunta");
@@ -407,6 +407,34 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       ok(cambio, "«Ver otro trozo» cambia el trozo");
       const ok1 = await pg.evaluate(() => juegoActivo.Q[0].ok); await pg.click(`.respuestas button[data-o="${ok1}"]`); await pg.waitForTimeout(200);
       ok(!!(await pg.$("#detalle.entera")) && (await pg.$eval("#otro-caja", e => e.hidden)), "al responder se ve la foto entera y desaparece «Ver otro trozo»");
+      await pg.context().close(); }
+    { // Sopa de letras (1.14)
+      const pg = await pagina(browser, { estado: ESTADO(0) });
+      const g = await pg.evaluate(() => { let mal = 0; for (let i = 0; i < 300; i++){ const s = generarSopa(); if (!s || s.pon.length !== 6){ mal++; continue; } for (const q of s.pon){ const t = q.cel.map(([r, c]) => s.G[r][c]).join(""); if (t !== q.w) mal++; } } return mal; });
+      ok(g === 0, "la sopa siempre tiene 6 palabras bien colocadas: " + g + " fallos");
+      await ir(pg, "#juego/sopa");
+      ok((await pg.$$(".sp-c")).length === 49 && (await pg.$$(".sp-lista li")).length === 6, "tablero 7×7 y seis palabras");
+      const min = await pg.$$eval(".sp-c", bs => Math.min(...bs.map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height))));
+      ok(min >= 43.5, "las letras miden al menos 44 px: " + min.toFixed(1));
+      const tocar = async ([r, c]) => pg.click(`.sp-c[data-r="${r}"][data-c="${c}"]`);
+      // un intento fallido (dos letras que no forman línea ni palabra) no encuentra nada
+      const q0 = await pg.evaluate(() => juegoActivo.pon[0].cel);
+      await tocar(q0[0]); await tocar(q0[q0.length - 1]);
+      ok((await pg.textContent("#sp-hechas")).startsWith("1 de 6") && !!(await pg.$(".sp-lista li.hecha")), "tocar la primera y la última letra encuentra la palabra");
+      ok((await pg.$$(".sp-c.hecha")).length >= q0.length, "las letras quedan marcadas");
+      // la palabra también vale al revés
+      const q1 = await pg.evaluate(() => juegoActivo.pon.find(q => !juegoActivo.hechas.has(q.w)).cel);
+      await tocar(q1[q1.length - 1]); await tocar(q1[0]);
+      ok((await pg.textContent("#sp-hechas")).startsWith("2 de 6"), "también vale de la última a la primera");
+      const antes = await pg.textContent("#sp-int");
+      await tocar([0, 0]); await tocar([0, 0]); ok((await pg.textContent("#sp-int")) === antes, "tocar dos veces la misma letra cancela y no cuenta intento");
+      ok(!!(await pg.evaluate(() => enJuego())), "la actualización no corta una sopa a medias");
+      await pg.click("#sp-pista"); ok(!!(await pg.$(".sp-c.pista")) && (await pg.textContent("#fb")).includes("empieza"), "la pista marca una casilla");
+      const resto = await pg.evaluate(() => juegoActivo.pon.filter(q => !juegoActivo.hechas.has(q.w)).map(q => q.cel));
+      for (const c of resto){ await tocar(c[0]); await tocar(c[c.length - 1]); }
+      ok((await pg.textContent("#fb")).includes("todas") && !!(await pg.$("#otra")), "al acabar sale el mensaje y «Jugar otra vez»");
+      ok(/^\d+ intentos$/.test(await pg.evaluate(() => S.rec.sopa)), "se guarda el mejor resultado");
+      ok(!(await pg.evaluate(() => enJuego())), "terminada, ya no bloquea la actualización");
       await pg.context().close(); }
   } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
   await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });

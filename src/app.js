@@ -97,7 +97,8 @@ const IC = {
   calendario: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   trofeo: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
   compartir: '<path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7"/>',
-  castillo: '<path d="M4 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11zM10 20v-4a2 2 0 0 1 4 0v4"/>'
+  castillo: '<path d="M4 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11zM10 20v-4a2 2 0 0 1 4 0v4"/>',
+  letras: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7.5 17 4.5-10 4.5 10M9.2 13.5h5.6"/>'
 };
 const ico = (n, extra = "") => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
 
@@ -885,7 +886,8 @@ const JUEGOS = {
   antes: {nombre: "¿Qué era antes?", desc: "Castillo, convento, palacio… ¿qué era el edificio?", ic: "castillo"},
   donde: {nombre: "¿Dónde está?", desc: "Adivina la provincia de cada parador", ic: "pin"},
   recuerdos: {nombre: "¿Te acuerdas?", desc: "Preguntas sobre tus propios viajes", ic: "corazon"},
-  parejas: {nombre: "Parejas", desc: "Junta cada foto con su nombre", ic: "cartas"}
+  parejas: {nombre: "Parejas", desc: "Junta cada foto con su nombre", ic: "cartas"},
+  sopa: {nombre: "Sopa de letras", desc: "Encuentra los nombres escondidos entre las letras", ic: "letras"}
 };
 function preguntasRecuerdos(){
   const vis = Object.keys(S.v).filter(id => PID[id]).map(id => PID[id]);
@@ -954,6 +956,7 @@ function preguntasDetalle(){ return preguntasFoto().map(q => Object.assign(q, {t
 function empezarJuego(m, k){
   if (!JUEGOS[k]) return ir("#jugar");
   if (k === "parejas") return jugarParejas(m);
+  if (k === "sopa") return jugarSopa(m);
   const Q = k === "foto" ? preguntasFoto() : k === "detalle" ? preguntasDetalle() : k === "antes" ? preguntasAntes() : k === "donde" ? preguntasDonde() : preguntasRecuerdos();
   if (k === "recuerdos" && Q.length < 3){ m.innerHTML = `<section class="pantalla"><h1>${JUEGOS[k].nombre}</h1><p>Para este juego hacen falta al menos 3 sellos en tu pasaporte, mejor con la fecha y con quién fuiste.</p><button type="button" class="btn btn-1 btn-ancho" id="j-poner">⭐ Poner sellos</button></section>`; $("#j-poner").onclick = () => { modoMarcar = true; ir("#pasaporte"); }; return; }
   juegoActivo = {k, Q, i: 0, bien: 0, hecho: false, respondida: false};
@@ -1041,9 +1044,96 @@ function jugarParejas(m){
     }
   });
 }
+// ---- Sopa de letras: 7 × 7, seis nombres de paradores, en horizontal, vertical y diagonal (siempre de izquierda a derecha o de arriba abajo)
+const SOPA_N = 7, SOPA_DIR = [[0, 1], [1, 0], [1, 1]], SOPA_NO = /^(SANTO|SANTA|CASA|COSTA|CRUZ|DEL)$/;
+function palabrasSopa(){
+  const M = new Map();
+  for (const p of ABIERTOS) for (const w of p.nom.split(/[\s\-]+/)){
+    const x = norm(w).toUpperCase();
+    if (/^[A-Z]{4,7}$/.test(x) && !SOPA_NO.test(x) && !M.has(x)) M.set(x, p);
+  }
+  return M;
+}
+function generarSopa(){
+  const M = palabrasSopa(), N = SOPA_N;
+  for (let intento = 0; intento < 200; intento++){
+    const G = Array.from({length: N}, () => Array(N).fill("")), pon = [];
+    const cand = barajar([...M.keys()]).sort((a, b) => b.length - a.length + (Math.random() - .5) * 2.5);
+    for (const w of cand){
+      if (pon.length === 6) break;
+      if (pon.some(q => q.w.includes(w) || w.includes(q.w))) continue;
+      const sitios = [];
+      for (const [dr, dc] of SOPA_DIR) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
+        const r2 = r + dr * (w.length - 1), c2 = c + dc * (w.length - 1);
+        if (r2 >= N || c2 >= N) continue;
+        let bien = true; for (let i = 0; i < w.length && bien; i++){ const x = G[r + dr * i][c + dc * i]; if (x && x !== w[i]) bien = false; }
+        if (bien) sitios.push([r, c, dr, dc]);
+      }
+      if (!sitios.length) continue;
+      const [r, c, dr, dc] = sitios[Math.floor(Math.random() * sitios.length)], cel = [];
+      for (let i = 0; i < w.length; i++){ G[r + dr * i][c + dc * i] = w[i]; cel.push([r + dr * i, c + dc * i]); }
+      pon.push({w, p: M.get(w), cel});
+    }
+    if (pon.length < 6) continue;
+    const relleno = barajar(pon.flatMap(q => q.w.split("")).concat("AEIOUAEO".split("")));
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c]) G[r][c] = relleno[Math.floor(Math.random() * relleno.length)];
+    return {G, pon: barajar(pon).sort((a, b) => a.w.localeCompare(b.w, "es"))};
+  }
+  return null;
+}
+function jugarSopa(m){
+  const S1 = generarSopa(), N = SOPA_N;
+  if (!S1){ m.innerHTML = `<section class="pantalla"><h1>Sopa de letras</h1><p>No he podido preparar la sopa. Vuelve a intentarlo.</p><button type="button" class="btn btn-1 btn-ancho" data-ir="#jugar">Otros juegos</button></section>`; return; }
+  const J = juegoActivo = {k: "sopa", G: S1.G, pon: S1.pon, hechas: new Set(), ini: null, intentos: 0, empezado: false, hecho: false};
+  m.innerHTML = `<section class="pantalla"><h1>Sopa de letras</h1>
+    <p class="sub">Busca los ${J.pon.length} nombres de la lista. Toca la primera letra y luego la última. Pueden ir en horizontal, en vertical o en diagonal, siempre de izquierda a derecha o de arriba abajo.</p>
+    <div class="marcador"><span id="sp-int">Intentos: 0</span><span id="sp-hechas">0 de ${J.pon.length} palabras</span></div>
+    <div class="sopa" role="group" aria-label="Sopa de letras, ${N} filas y ${N} columnas">${J.G.map((f, r) => f.map((l, c) => `<button type="button" class="sp-c" data-r="${r}" data-c="${c}" aria-pressed="false" aria-label="${l}, fila ${r + 1}, columna ${c + 1}">${l}</button>`).join("")).join("")}</div>
+    <div id="fb" aria-live="polite"><div class="fb">Toca la primera letra de una palabra.</div></div>
+    <h2 class="sp-h">Palabras que buscar</h2>
+    <ul class="sp-lista">${J.pon.map(q => `<li data-w="${q.w}"><span class="sp-ck" aria-hidden="true"></span><span class="sp-w">${q.w}</span><span class="sr-only sp-est"> (sin encontrar)</span></li>`).join("")}</ul>
+    <div class="acciones"><button type="button" class="btn btn-2" id="sp-pista">💡 Una pista</button><button type="button" class="btn btn-2" id="sp-otra">Otra sopa</button></div></section>`;
+  const cel = (r, c) => $(`.sp-c[data-r="${r}"][data-c="${c}"]`, m), fb = t => { $("#fb").innerHTML = t; };
+  const quitarIni = () => { $$(".sp-c.ini", m).forEach(b => { b.classList.remove("ini"); b.setAttribute("aria-pressed", "false"); }); J.ini = null; };
+  $$(".sp-c", m).forEach(b => b.onclick = () => {
+    const r = +b.dataset.r, c = +b.dataset.c; J.empezado = true;
+    $$(".sp-c.pista", m).forEach(x => x.classList.remove("pista"));
+    if (!J.ini){ J.ini = [r, c]; b.classList.add("ini"); b.setAttribute("aria-pressed", "true"); fb(`<div class="fb">Ahora toca la última letra de la palabra. Si te has equivocado, vuelve a tocar esta letra.</div>`); return; }
+    const [r0, c0] = J.ini; if (r === r0 && c === c0){ quitarIni(); fb(`<div class="fb">Toca la primera letra de una palabra.</div>`); return; }
+    const dr = r - r0, dc = c - c0;
+    J.intentos++; $("#sp-int").textContent = "Intentos: " + J.intentos;
+    let hallada = null;
+    if (dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc)){
+      const n = Math.max(Math.abs(dr), Math.abs(dc)) + 1, sr = Math.sign(dr), sc = Math.sign(dc), cs = [];
+      for (let i = 0; i < n; i++) cs.push([r0 + sr * i, c0 + sc * i]);
+      const t = cs.map(([a, z]) => J.G[a][z]).join(""), tr = t.split("").reverse().join("");
+      hallada = J.pon.find(q => !J.hechas.has(q.w) && (q.w === t || q.w === tr));
+      if (hallada) hallada.marca = cs;
+    }
+    quitarIni();
+    if (!hallada){ fb(`<div class="fb ko">✗ Ahí no hay ninguna palabra de la lista. Prueba otra vez.</div>`); return; }
+    J.hechas.add(hallada.w);
+    hallada.marca.forEach(([a, z]) => { const x = cel(a, z); x.classList.add("hecha"); x.setAttribute("aria-label", x.getAttribute("aria-label") + ", de la palabra " + hallada.w + " encontrada"); });
+    const li = $(`.sp-lista li[data-w="${hallada.w}"]`, m); li.classList.add("hecha"); $(".sp-ck", li).textContent = "✓"; $(".sp-est", li).textContent = " (encontrada)";
+    $("#sp-hechas").textContent = J.hechas.size + " de " + J.pon.length + " palabras";
+    if (J.hechas.size < J.pon.length){ fb(`<div class="fb ok">✓ ¡Muy bien! ${esc(hallada.w)}: ${esc(titulo(hallada.p))}.</div>`); return; }
+    J.hecho = true;
+    const prev = S.rec.sopa, mejor = !prev || J.intentos < +prev.split(" ")[0];
+    if (mejor){ S.rec.sopa = J.intentos + " intentos"; guardar(); }
+    fb(`<div class="fb ok">✓ ¡Las has encontrado todas en ${J.intentos} intentos!${mejor && prev ? " Es tu mejor resultado." : ""}</div>
+      <div class="acciones"><button type="button" class="btn btn-1" id="otra">Jugar otra vez</button><button type="button" class="btn btn-2" data-ir="#jugar">Otros juegos</button></div>`);
+    $("#otra").onclick = () => jugarSopa(m); $("#sp-pista").disabled = true;
+  });
+  $("#sp-pista").onclick = () => {
+    const q = J.pon.find(x => !J.hechas.has(x.w)); if (!q) return;
+    quitarIni(); const [r, c] = q.cel[0], b = cel(r, c); b.classList.add("pista");
+    fb(`<div class="fb">💡 Mira la casilla con el borde grueso (fila ${r + 1}, columna ${c + 1}): ahí empieza <b>${esc(q.w)}</b>.</div>`);
+  };
+  $("#sp-otra").onclick = () => jugarSopa(m);
+}
 // La actualización no corta un juego a medias
 function enCurso(){ return subiendo || copiando || enJuego(); }
-function enJuego(){ const J = juegoActivo; return !!(J && !J.hecho && (J.k === "parejas" ? J.empezado : (J.i > 0 || J.respondida))); }
+function enJuego(){ const J = juegoActivo; return !!(J && !J.hecho && ((J.k === "parejas" || J.k === "sopa") ? J.empezado : (J.i > 0 || J.respondida))); }
 
 /* ---------- Ajustes ---------- */
 function abrirAjustes(){
