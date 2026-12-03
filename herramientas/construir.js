@@ -16,7 +16,7 @@ const html = leer("src/plantilla.html")
   .replace(/@VERSION@/g, VERSION)
   .replace("@NOVEDADES@", () => JSON.stringify(NOV))
   .replace("@DATOS@", () => JSON.stringify(D))
-  .replace("@MAPA@", () => JSON.stringify({W: M.W, H: M.H, tierra: M.tierra, ccaa: M.ccaa, marco: M.marco}));
+  .replace("@MAPA@", () => JSON.stringify({W: M.W, H: M.H, tierra: M.tierra, ccaa: M.ccaa, marco: M.marco, vec: M.vec}));
 if (process.argv.includes("--ver")){
   const ok = fs.existsSync(R("index.html")) && leer("index.html") === html;
   console.log(ok ? "index.html está al día" : "index.html NO está al día"); process.exit(ok ? 0 : 1);

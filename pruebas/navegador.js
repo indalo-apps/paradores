@@ -257,6 +257,13 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.selectOption("#mapa-zona", "Ceuta"); await pg.waitForTimeout(250); ok((await pg.$$eval("#m-puntos .m-t", L => L.map(t => t.textContent))).includes("Ceuta"), "Ceuta se ve y se nombra");
       await pg.click("#z-todo"); await pg.waitForTimeout(150); ok((await pg.$eval("#mapa-zona", e => e.value)) === "" && (await pg.$$("#m-puntos .m-t")).length === 0, "«Ver toda España» quita nombres y deja «Toda España»");
       ok(!(await pg.content()).includes("Para ver mejor una zona, toca"), "ya no está el texto largo de ayuda del mapa");
+      // Mapa con países vecinos y dibujos de edificios al acercar (versión 1.15)
+      ok((await pg.$eval(".m-vec", e => e.getAttribute("d").length)) > 5000 && (await pg.$$(".m-rot text")).length >= 6, "el mapa dibuja los países de alrededor y sus nombres");
+      ok((await pg.$$("#m-puntos .ic")).length === 0, "con toda España los puntos van sin dibujo");
+      await pg.selectOption("#mapa-zona", "Andalucía"); await pg.waitForTimeout(250);
+      ok((await pg.$$("#m-puntos .m-p .ic")).length > 5, "al acercar, cada parador lleva el dibujo de su edificio");
+      await pg.click("#z-todo"); await pg.waitForTimeout(150);
+
       await pg.context().close(); }
     { // Ficha: galería y foto grande
       const pg = await pagina(browser, { estado: ESTADO(1) }); await ir(pg, "#p/ferrol"); await pg.waitForTimeout(300);

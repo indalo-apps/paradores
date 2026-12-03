@@ -582,7 +582,15 @@ function pintarMapa(m){
     <label class="campo campo-zona" for="mapa-zona"><span>Ver una zona</span><select id="mapa-zona"><option value="">Toda España</option>${CCAA_ORDEN.filter(c => P.some(p => p.ccaa === c && p.x != null)).map(c => `<option value="${esc(c)}">${esc(ccNom(c))}</option>`).join("")}</select></label>
     <div class="mapa-caja" id="mapa-caja">
       <svg id="mapa-svg" viewBox="0 0 ${MAPA.W} ${MAPA.H}" role="img" aria-label="Mapa de España con los paradores. Debajo está la misma lista por comunidades.">
+        <defs><pattern id="olas" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M0 7h14" class="m-ola"/></pattern></defs>
+        <rect width="${MAPA.W}" height="${MAPA.H}" fill="url(#olas)"/>
+        <path class="m-halo2" d="${MAPA.vec}"/><path class="m-vec" d="${MAPA.vec}"/>
+        <g class="m-rot" aria-hidden="true"><text x="60" y="330" transform="rotate(-80 60 330)">PORTUGAL</text><text x="610" y="45">FRANCIA</text><text x="470" y="788">MARRUECOS</text><text x="860" y="810" class="peq">ARGELIA</text>
+          <text class="mar" x="110" y="190" transform="rotate(-8 110 190)">Océano Atlántico</text><text class="mar" x="690" y="640" transform="rotate(-6 690 640)">Mar Mediterráneo</text><text class="mar" x="410" y="40" style="font-size:17px">Mar Cantábrico</text></g>
+        <rect class="m-inset" x="-20" y="623.6" width="386.4" height="300"/><rect x="-20" y="623.6" width="386.4" height="300" fill="url(#olas)"/>
+        <path class="m-halo2" d="${MAPA.tierra}"/><path class="m-halo" d="${MAPA.tierra}"/>
         <path class="m-tierra" d="${MAPA.tierra}"/><path class="m-ccaa" d="${MAPA.ccaa}"/><path class="m-marco" d="${MAPA.marco}"/>
+        <g class="m-rosa" aria-hidden="true" transform="translate(905 690)"><circle r="34"/><circle r="24.5"/><path class="n" d="M0-42 7 0 0 42-7 0z"/><path class="e" d="M-42 0 0-7 42 0 0 7z"/><text y="-47" text-anchor="middle">N</text></g>
         <g id="m-puntos"></g></svg>
       <div class="mapa-zoom"><button type="button" id="z-mas" aria-label="Acercar">+</button><button type="button" id="z-menos" aria-label="Alejar">−</button><button type="button" id="z-todo" aria-label="Ver toda España">⤢</button></div>
     </div>
@@ -603,14 +611,20 @@ const escalaPunto = () => PREF.letra === "muy" ? 1.25 : 1;
 function puntosMapa(){
   const svg = $("#mapa-svg"); if (!svg) return;
   svg.setAttribute("viewBox", VB.join(" "));
-  const k = escalaPx() || 0.4, ms = escalaPunto(), r = 8.5 * ms / k, rv = 12 * ms / k;
+  const k = escalaPx() || 0.4, ms = escalaPunto();
+  const ico = VB[2] <= MAPA.W / 1.5;                              // con el mapa acercado, cada punto lleva el dibujo de su edificio
+  const r = (ico ? 11.5 : 8.5) * ms / k, rv = (ico ? 13.5 : 12) * ms / k;
   const orden = P.slice().sort((a, b) => visitado(a) - visitado(b));
   const nombres = VB[2] <= MAPA.W / 2.8;                          // con el mapa muy acercado, se ponen los nombres
   const dentro = p => p.x > VB[0] - 20 && p.x < VB[0] + VB[2] + 20 && p.y > VB[1] - 20 && p.y < VB[1] + VB[3] + 20;
   $("#m-puntos").innerHTML = orden.map(p => {
-    const v = visitado(p), rr = v ? rv : r;
-    const chk = v ? `<path d="M${p.x - rr * .45} ${p.y} l${rr * .3} ${rr * .32} l${rr * .55} -${rr * .6}" style="stroke-width:${2.4 / k}"/>` : "";
-    return `<g class="m-p${v ? " v" : ""}${p.abierto ? "" : " n"}"><circle class="f" cx="${p.x}" cy="${p.y}" r="${rr}" style="stroke-width:${(v ? 1.5 : 2) / k}"/>${chk}</g>`;
+    const v = visitado(p), rr = v ? rv : r, s = rr * 0.024;
+    const cls = `m-p${v ? " v" : ""}${p.abierto ? "" : " n"}`, disco = `<circle class="f" cx="${p.x}" cy="${p.y}" r="${rr}" style="stroke-width:${(v ? 1.5 : 2) / k}"/>`;
+    if (!ico) return `<g class="${cls}">${disco}${v ? `<path class="ck" d="M${p.x - rr * .45} ${p.y} l${rr * .3} ${rr * .32} l${rr * .55} -${rr * .6}" style="stroke-width:${2.4 / k}"/>` : ""}</g>`;
+    const ic = `<g class="ic" transform="translate(${p.x} ${p.y}) scale(${s}) translate(-60 -63)" style="stroke-width:${(1.7 / k / s).toFixed(2)}">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>`;
+    const bx = p.x + rr * .74, by = p.y - rr * .74, br = rr * .46;
+    const chk = v ? `<circle class="bad" cx="${bx}" cy="${by}" r="${br}" style="stroke-width:${1.5 / k}"/><path class="ck" d="M${bx - br * .5} ${by} l${br * .35} ${br * .38} l${br * .65} -${br * .72}" style="stroke-width:${2 / k}"/>` : "";
+    return `<g class="${cls}">${disco}${ic}${chk}</g>`;
   }).join("") + (nombres ? orden.filter(dentro).map(p => `<text class="m-t" x="${p.x + (visitado(p) ? rv : r) + 3 / k}" y="${p.y + 4.5 / k}" font-size="${13 * ms / k}" stroke-width="${3.5 / k}" aria-hidden="true">${esc(p.nom)}</text>`).join("") : "");
 }
 function gestosMapa(){

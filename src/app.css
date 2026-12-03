@@ -122,14 +122,28 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 /* Mapa */
 .mapa-caja{position:relative;background:color-mix(in srgb,#5b8fb0 14%,var(--tarjeta));border:1px solid var(--linea);border-radius:20px;overflow:hidden;box-shadow:var(--sombra);touch-action:none}
 .mapa-caja svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
-.m-tierra{fill:color-mix(in srgb,var(--oro) 30%,var(--tarjeta));stroke:color-mix(in srgb,var(--oro) 80%,var(--tarjeta));stroke-width:1.4}
+.m-tierra{fill:color-mix(in srgb,var(--oro) 30%,var(--tarjeta));stroke:color-mix(in srgb,var(--oro) 80%,var(--tarjeta));stroke-width:1.6;stroke-linejoin:round}
+.m-ola{stroke:#5b8fb0;stroke-width:.7;opacity:.3}
+.m-inset{fill:color-mix(in srgb,#5b8fb0 14%,var(--tarjeta))}
+.m-halo,.m-halo2{fill:none;stroke:#5b8fb0;stroke-linejoin:round}
+.m-halo{stroke-width:11;opacity:.25}.m-halo2{stroke-width:22;opacity:.14}
+.m-vec{fill:color-mix(in srgb,var(--oro) 16%,var(--tarjeta));stroke:color-mix(in srgb,var(--oro) 55%,var(--tarjeta));stroke-width:1.2;stroke-linejoin:round}
+.m-rot text{font-family:var(--serif);fill:var(--suave);font-size:17px;letter-spacing:3px;opacity:.85}
+.m-rot text.peq{font-size:14px}
+.m-rot text.mar{font-style:italic;letter-spacing:0;font-size:22px;fill:#3f6f8a;opacity:.9}
+.m-rosa{opacity:.8}.m-rosa circle,.m-rosa path{fill:none;stroke:var(--suave);stroke-width:1.2}
+.m-rosa .n{fill:var(--vino-fondo)}.m-rosa .e{fill:var(--oro)}.m-rosa text{font-family:var(--serif);font-size:13px;fill:var(--suave);stroke:none}
 .m-ccaa{fill:none;stroke:color-mix(in srgb,var(--oro) 70%,var(--tarjeta));stroke-width:1;stroke-dasharray:4 3}
 .m-marco{fill:none;stroke:var(--suave);stroke-width:1;opacity:.6}
 .m-t{fill:var(--tinta);stroke:var(--tarjeta);paint-order:stroke;font-family:var(--sans);font-weight:700;pointer-events:none}
 .campo-zona{margin:0 0 10px}
 .m-p circle.f{fill:var(--tarjeta);stroke:var(--suave);stroke-width:2.2}
 .m-p.v circle.f{fill:var(--vino-fondo);stroke:var(--tarjeta);stroke-width:2}
-.m-p path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.m-p .ic{fill:none;stroke:var(--vino-fondo);stroke-linecap:round;stroke-linejoin:round}
+.m-p.v .ic{stroke:#fff}
+.m-p .ic circle{fill:none;stroke:inherit}
+.m-p .bad{fill:var(--bien);stroke:var(--tarjeta)}
+.m-p .ck{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
 .m-p.n circle.f{fill:color-mix(in srgb,var(--oro) 25%,var(--tarjeta));stroke:var(--oro);stroke-dasharray:2 2}
 .mapa-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .mapa-zoom button{width:52px;height:52px;border-radius:14px;border:1px solid var(--borde);background:var(--tarjeta);font-size:1.5em;font-weight:700;color:var(--tinta);box-shadow:var(--sombra)}
