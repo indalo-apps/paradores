@@ -1,0 +1,709 @@
+// © 2026 Carlos Moreno Otto. Todos los derechos reservados. Mis Paradores.
+"use strict";
+function tr(es){ return es; }           // el kit común es bilingüe; esta app va solo en español
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const P = PARADORES;                                   // datos (se insertan al construir)
+const PID = Object.fromEntries(P.map(p => [p.id, p]));
+const ABIERTOS = P.filter(p => p.abierto && p.espana); // los que cuentan para el total
+const TOTAL = ABIERTOS.length;
+const CCAA_ORDEN = ["Galicia","Asturias","Cantabria","País Vasco","Navarra","La Rioja","Aragón","Cataluña","Castilla y León","Comunidad de Madrid","Castilla-La Mancha","Extremadura","Comunidad Valenciana","Región de Murcia","Andalucía","Islas Baleares","Canarias","Ceuta","Melilla","Portugal"];
+
+/* ---------- Lo guardado ---------- */
+const CLAVE = "paradores-v1";
+let S = Object.assign({nombre: "Ana", v: {}, quiero: {}, rec: {}}, store.get(CLAVE, {}));
+const PREF = Object.assign({letra: "grande", tema: "auto"}, store.get("paradores-pref", {}));
+function guardar(){ if (!store.set(CLAVE, S)) aviso("No se ha podido guardar. Puede que el iPhone tenga poco espacio."); }
+function guardarPref(){ store.set("paradores-pref", PREF); aplicarPref(); }
+function aplicarPref(){
+  const r = document.documentElement;
+  r.dataset.letra = PREF.letra === "normal" ? "normal" : PREF.letra === "muy" ? "muy" : "";
+  if (PREF.tema === "auto") delete r.dataset.tema; else r.dataset.tema = PREF.tema;
+  const oscuro = PREF.tema === "oscuro" || (PREF.tema === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  $$('meta[name="theme-color"]').forEach(m => m.setAttribute("content", oscuro ? "#1a1613" : "#7a1f2b"));
+}
+aplicarPref();
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", aplicarPref);
+
+const visitado = p => !!S.v[p.id];
+const nVisitados = () => ABIERTOS.filter(visitado).length;
+function titulo(p){ return /^(Castillo|Casa|Costa)\b/.test(p.nom) ? "Parador " + p.nom : "Parador de " + p.nom; }
+function fechaTexto(f){
+  if (!f) return "";
+  const [a, m] = f.split("-");
+  return m ? MESES[+m - 1] + " de " + a : a;
+}
+function anioDe(v){ return v && v.f ? +v.f.slice(0, 4) : null; }
+function hash(s){ let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+function barajar(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- Fotos de Wikimedia Commons ---------- */
+function fotoUrl(f, w){ const e = encodeURIComponent(f.f.replace(/ /g, "_")); return `https://upload.wikimedia.org/wikipedia/commons/thumb/${f.h}/${e}/${w}px-${e}`; }
+function fotoPagina(f){ return "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(f.f.replace(/ /g, "_")); }
+function credito(f){
+  const aut = f.aut === "Paradores de Turismo" ? "Paradores de Turismo" : f.aut;
+  return `${f.pie ? esc(f.pie) + ". " : ""}Foto: <a href="${fotoPagina(f)}" target="_blank" rel="noopener">${esc(aut)} · ${esc(f.lic)}</a>, en Wikimedia Commons`;
+}
+const fotosDel = p => p.fotos.filter(f => !f.pie);    // fotos del propio parador (no las de su pueblo)
+function imgFoto(f, w, alt, cls = ""){
+  return `<img class="${cls}" src="${fotoUrl(f, w)}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.onerror=null;if(this.src.indexOf('/500px-')<0)this.src=this.src.replace(/\\/\\d+px-/,'/500px-')">`;
+}
+
+/* ---------- Iconos ---------- */
+const IC = {
+  ajustes: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
+  mapa: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  libro: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><circle cx="12" cy="8.5" r="2"/>',
+  dado: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>',
+  atras: '<path d="m14 5-7 7 7 7"/>',
+  foto: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M8 6l1.5-2h5L16 6"/><circle cx="12" cy="13" r="3.5"/>',
+  pregunta: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.2" r=".6"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  corazon: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+  cartas: '<rect x="3" y="6" width="11" height="14" rx="2"/><path d="M10 6V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+  ruta: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>'
+};
+const ico = (n, extra = "") => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
+
+/* ---------- Sellos ---------- */
+const TIPO_IC = {
+  castillo: '<path d="M44 82V58h32v24M44 58v-7h6v7M57 58v-7h6v7M70 58v-7h6v7M55 82v-8a5 5 0 0 1 10 0v8"/>',
+  palacio: '<path d="M38 60 60 46l22 14zM40 82h40M46 63v16M55 63v16M65 63v16M74 63v16"/>',
+  convento: '<path d="M45 82V60l15-13 15 13v22M60 33v9M55.5 37h9M54 82v-9a6 6 0 0 1 12 0v9"/>',
+  monasterio: '<path d="M40 82V64l10-8 10 8M60 82V58l10-9 10 9v24M40 82h40M70 37v8M66.5 40.5h7M65 82v-7a5 5 0 0 1 10 0v7"/>',
+  hospital: '<path d="M60 80 43 61a19 19 0 0 1 34 0zM60 80l-9-24M60 80V52M60 80l9-24M60 80l-15-15M60 80l15-15"/>',
+  casona: '<path d="M43 82V61l17-13 17 13v21zM55 82v-10h10v10M48 66h6v6h-6zM66 66h6v6h-6z"/>',
+  pazo: '<path d="M40 82V62h40v20M38 62l22-12 22 12M54 82v-9a6 6 0 0 1 12 0v9M45 67h5v6h-5zM70 67h5v6h-5zM76 50v-6"/>',
+  molino: '<circle cx="60" cy="64" r="14"/><circle cx="60" cy="64" r="3"/><path d="M60 50v28M46 64h28M50 54l20 20M70 54 50 74M44 82h32"/>',
+  edificio: '<path d="M42 82V54h36v28M42 54l18-8 18 8M48 82v-8a4 4 0 0 1 8 0v8M64 82v-8a4 4 0 0 1 8 0v8M50 60h4v5h-4zM66 60h4v5h-4z"/>',
+  moderno: '<path d="M44 82V52h32v30M40 82h40M50 58h6v5h-6zM64 58h6v5h-6zM50 68h6v5h-6zM64 68h6v5h-6zM57 82v-6h6v6"/>'
+};
+let selloN = 0;
+function sello(p, opts = {}){
+  const v = S.v[p.id], hecho = opts.forzar ?? !!v;
+  const id = "sa" + (++selloN);
+  const nombre = p.nom.toUpperCase();
+  const fs = nombre.length > 22 ? 7.4 : nombre.length > 16 ? 8.6 : 10;
+  const rot = hecho ? ((hash(p.id) % 17) - 8) : 0;
+  const abajo = hecho ? (v && v.f ? fechaTexto(v.f).toUpperCase() : "✓ VISITADO") : (p.abierto ? "SIN SELLO" : "PRÓXIMAMENTE");
+  const color = hecho ? "var(--tinta-sello)" : "var(--suave)";
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(hecho ? "Sello de " + titulo(p) + (v && v.f ? ", " + fechaTexto(v.f) : "") : titulo(p) + ", sin sello")}" class="sello${hecho ? " puesto" : ""}">
+    <g transform="rotate(${rot} 60 60)" fill="none" stroke="${color}" ${hecho ? "" : 'opacity=".55"'}>
+      <circle cx="60" cy="60" r="55" stroke-width="${hecho ? 3.2 : 2}" ${hecho ? "" : 'stroke-dasharray="5 4"'}/>
+      <circle cx="60" cy="60" r="45" stroke-width="1.2"/>
+      <path id="${id}t" d="M18 60a42 42 0 0 1 84 0" stroke="none"/>
+      <path id="${id}b" d="M22 62a38 38 0 0 0 76 0" stroke="none"/>
+      <text font-family="Georgia,serif" font-weight="700" font-size="${fs}" letter-spacing=".6" fill="${color}" stroke="none"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(nombre)}</textPath></text>
+      <text font-family="Georgia,serif" font-size="7.2" font-weight="700" letter-spacing=".8" fill="${color}" stroke="none"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(abajo)}</textPath></text>
+      <g stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -2)">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>
+      <path d="M13 60h5M102 60h5" stroke-width="2"/>
+    </g></svg>`;
+}
+function selloBoton(p, desde){
+  const v = S.v[p.id];
+  return `<button type="button" class="sello-btn" data-ir="#p/${p.id}" data-desde="${desde}">${sello(p)}<span class="sn">${esc(p.nom)}</span>${v && v.f ? `<span class="sd">${esc(fechaTexto(v.f))}</span>` : ""}</button>`;
+}
+
+/* ---------- Rutas ---------- */
+let desde = store.get("paradores-desde", "#inicio");
+const NOMBRE_RUTA = {"#inicio": "Inicio", "#mapa": "Mapa", "#pasaporte": "Pasaporte", "#jugar": "Jugar"};
+function ruta(){ return location.hash || "#inicio"; }
+function ir(h){ if (location.hash === h) render(); else location.hash = h; }
+addEventListener("hashchange", render);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-ir]");
+  if (!b) return;
+  if (b.dataset.desde) { desde = b.dataset.desde; store.set("paradores-desde", desde); }
+  ir(b.dataset.ir);
+});
+
+function cabecera(atras){
+  const c = $("#cab");
+  if (!atras){
+    c.innerHTML = `<span class="marca"><img src="icon-192.png" alt="">Mis Paradores</span><span class="esp"></span>
+      <button type="button" class="btn-ajustes" id="abrir-ajustes">${ico("ajustes")}Ajustes</button>`;
+  } else {
+    c.innerHTML = `<button type="button" class="volver" data-ir="${atras}" aria-label="Volver a ${esc(NOMBRE_RUTA[atras] || "Inicio")}">${ico("atras")}${esc(NOMBRE_RUTA[atras] || "Inicio")}</button><span class="esp"></span>
+      <button type="button" class="btn-ajustes" id="abrir-ajustes">${ico("ajustes")}Ajustes</button>`;
+  }
+  $("#abrir-ajustes").onclick = abrirAjustes;
+}
+
+let juegoActivo = null;
+function render(){
+  const r = ruta();
+  if (!r.startsWith("#juego/")) juegoActivo = null;
+  const m = $("#main");
+  selloN = 0;
+  if (r === "#mapa"){ cabecera("#inicio"); pintarMapa(m); }
+  else if (r === "#pasaporte"){ cabecera("#inicio"); pintarPasaporte(m); }
+  else if (r === "#jugar"){ cabecera("#inicio"); pintarJugar(m); }
+  else if (r.startsWith("#juego/")){ cabecera("#jugar"); empezarJuego(m, r.slice(7)); }
+  else if (r.startsWith("#p/") && PID[r.slice(3)]){ cabecera(NOMBRE_RUTA[desde] ? desde : "#inicio"); pintarFicha(m, PID[r.slice(3)]); }
+  else { cabecera(null); pintarInicio(m); }
+  const h = m.querySelector("h1");
+  if (h && !primeraVez){ h.setAttribute("tabindex", "-1"); h.focus({preventScroll: true}); }
+  primeraVez = false;
+  scrollTo(0, 0);
+}
+let primeraVez = true;
+
+/* ---------- Inicio ---------- */
+function sueno(){
+  const faltan = ABIERTOS.filter(p => !visitado(p) && fotosDel(p).length);
+  if (!faltan.length) return null;
+  const d = new Date(); return faltan[hash(d.toDateString()) % faltan.length];
+}
+function pintarInicio(m){
+  const n = nVisitados(), pct = Math.round(n / TOTAL * 100);
+  const ult = Object.entries(S.v).filter(([id]) => PID[id]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 8).map(([id]) => PID[id]);
+  const s = sueno();
+  m.innerHTML = `<section class="pantalla">
+    <div id="ik-sitio"></div>
+    <h1 class="hola">Hola, ${esc(S.nombre || "Ana")}</h1>
+    <p class="sub">Tu pasaporte de Paradores</p>
+    <div class="cuenta">
+      <svg class="cuenta-sello" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="var(--tinta-sello)" stroke-width="3.2"/><circle cx="60" cy="60" r="45" fill="none" stroke="var(--tinta-sello)" stroke-width="1.2"/>
+        <text x="60" y="68" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${n > 99 ? 32 : 40}" fill="var(--tinta-sello)">${n}</text></svg>
+      <div class="cuenta-t" style="flex:1;min-width:0">
+        <b>${n === 0 ? "Aún no hay sellos" : n === 1 ? "Has estado en 1 parador" : `Has estado en ${n} paradores`}</b>
+        <span>${n === 0 ? `Toca «Mi pasaporte» y marca los ${TOTAL} que conoces.` : n >= TOTAL ? "¡Los tienes todos!" : `de ${TOTAL} que hay en España. Te faltan ${TOTAL - n}.`}</span>
+        <div class="barra" role="img" aria-label="${pct} por ciento"><i style="width:${pct}%"></i></div>
+      </div>
+    </div>
+    <div class="menu-grande">
+      <button type="button" data-ir="#pasaporte"><span class="mg-ic">${ico("libro")}</span><span><b>Mi pasaporte</b><span>Pon un sello en cada parador donde has estado</span></span></button>
+      <button type="button" data-ir="#mapa"><span class="mg-ic">${ico("mapa")}</span><span><b>Mi mapa</b><span>Todos los paradores de España en el mapa</span></span></button>
+      <button type="button" data-ir="#jugar"><span class="mg-ic">${ico("dado")}</span><span><b>Jugar</b><span>Adivina paradores y repasa tus viajes</span></span></button>
+    </div>
+    ${ult.length ? `<div class="seccion"><h2>Tus últimos sellos</h2></div><div class="fila-sellos">${ult.map(p => selloBoton(p, "#inicio")).join("")}</div>` : ""}
+    ${s ? `<div class="seccion"><h2>Un parador para soñar</h2></div>
+      <button type="button" class="sueno" data-ir="#p/${s.id}" data-desde="#inicio">${imgFoto(fotosDel(s)[0], 960, "")}<div><b>${esc(titulo(s))}</b><span>${esc(s.prov)} · ${esc(s.ed)}</span></div></button>` : ""}
+    <div class="pie"><button type="button" id="pie-ajustes">Ajustes · Versión ${VERSION} · Novedades</button></div>
+  </section>`;
+  $("#pie-ajustes").onclick = abrirAjustes;
+}
+
+/* ---------- Pasaporte ---------- */
+let filtroPas = "todos", textoPas = "";
+function pintarPasaporte(m){
+  m.innerHTML = `<section class="pantalla"><h1>Mi pasaporte</h1>
+    <p class="sub">${nVisitados()} de ${TOTAL} sellos. Toca un parador para ver sus fotos y ponerle tu sello.</p>
+    <div class="filtros" role="group" aria-label="Qué paradores ver">
+      <button type="button" data-f="todos">Todos</button><button type="button" data-f="si">Visitados</button><button type="button" data-f="no">Me faltan</button><button type="button" data-f="quiero">Quiero ir</button>
+    </div>
+    <label class="sr-only" for="buscar-pas">Buscar un parador</label>
+    <input id="buscar-pas" class="buscar" type="search" placeholder="Buscar por nombre o provincia…" value="${esc(textoPas)}" autocomplete="off">
+    <div id="pas-lista" aria-live="polite"></div></section>`;
+  $$(".filtros button", m).forEach(b => { b.setAttribute("aria-pressed", b.dataset.f === filtroPas); b.onclick = () => { filtroPas = b.dataset.f; $$(".filtros button", m).forEach(x => x.setAttribute("aria-pressed", x === b)); listaPas(); }; });
+  $("#buscar-pas").oninput = e => { textoPas = e.target.value; listaPas(); };
+  listaPas();
+}
+function norm(s){ return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+function listaPas(){
+  const t = norm(textoPas.trim());
+  let L = P.filter(p => filtroPas === "todos" || (filtroPas === "si" ? visitado(p) : filtroPas === "no" ? !visitado(p) && p.abierto : !!S.quiero[p.id]));
+  if (t) L = L.filter(p => norm(p.nom + " " + p.prov + " " + p.ccaa).includes(t));
+  const cont = $("#pas-lista");
+  if (!L.length){ cont.innerHTML = `<p class="vacio">${filtroPas === "quiero" && !t ? "Aún no has marcado ningún parador con «Quiero ir». Puedes hacerlo en la ficha de cada uno." : filtroPas === "si" && !t ? "Aún no hay sellos. Toca un parador de «Todos» para ponerle el primero." : "No hay ningún parador con ese nombre."}</p>`; return; }
+  cont.innerHTML = CCAA_ORDEN.map(c => {
+    const g = L.filter(p => p.ccaa === c); if (!g.length) return "";
+    const tot = P.filter(p => p.ccaa === c && p.abierto), hechos = tot.filter(visitado).length;
+    return `<div class="grupo"><h2>${esc(c)}</h2><span>${hechos} de ${tot.length}</span></div><div class="sellos">${g.map(p => selloBoton(p, "#pasaporte")).join("")}</div>`;
+  }).join("");
+}
+
+/* ---------- Mapa ---------- */
+let VB = null;
+function pintarMapa(m){
+  const n = nVisitados();
+  m.innerHTML = `<section class="pantalla"><h1>Mi mapa</h1>
+    <p class="sub">${n ? `Los ${n} con sello van en granate con ✓.` : "Cuando pongas sellos, saldrán aquí en granate con ✓."} Toca un punto para abrir el parador.</p>
+    <div class="mapa-caja" id="mapa-caja">
+      <svg id="mapa-svg" viewBox="0 0 ${MAPA.W} ${MAPA.H}" role="img" aria-label="Mapa de España con los paradores. Debajo está la misma lista por comunidades.">
+        <path class="m-tierra" d="${MAPA.tierra}"/><path class="m-ccaa" d="${MAPA.ccaa}"/><path class="m-marco" d="${MAPA.marco}"/>
+        <g id="m-puntos"></g></svg>
+      <div class="mapa-zoom"><button type="button" id="z-mas" aria-label="Acercar">+</button><button type="button" id="z-menos" aria-label="Alejar">−</button><button type="button" id="z-todo" aria-label="Ver toda España">⤢</button></div>
+    </div>
+    <div class="leyenda">
+      <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="var(--vino-fondo)"/><path d="m6.5 11 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Con sello</span>
+      <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--tarjeta)" stroke="var(--suave)" stroke-width="2.2"/></svg>Sin sello</span>
+      <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="var(--oro)" stroke-width="2" stroke-dasharray="2 2"/></svg>Aún sin abrir</span>
+    </div>
+    <p class="consejo">Para ver mejor una zona, toca <b>+</b> o separa dos dedos sobre el mapa. Con un dedo lo mueves.</p>
+    <h2 style="margin-top:18px">Por comunidades</h2>
+    <div id="mapa-lista">${CCAA_ORDEN.map(c => { const g = P.filter(p => p.ccaa === c); if (!g.length) return "";
+      return `<div class="grupo"><h3>${esc(c)}</h3><span>${g.filter(visitado).length} de ${g.filter(p => p.abierto).length}</span></div><ul class="lista">${g.map(p => `<li><button type="button" data-ir="#p/${p.id}" data-desde="#mapa"><span class="mini">${sello(p)}</span><span><b>${esc(titulo(p))}</b><span>${esc(p.prov)}${visitado(p) ? " · ✓ con sello" : ""}</span></span></button></li>`).join("")}</ul>`; }).join("")}</div>
+  </section>`;
+  VB = store.get("paradores-vb", null) || [0, 0, MAPA.W, MAPA.H];
+  puntosMapa(); gestosMapa();
+}
+function escalaPx(){ const svg = $("#mapa-svg"); return svg.clientWidth / VB[2]; }
+function puntosMapa(){
+  const svg = $("#mapa-svg"); if (!svg) return;
+  svg.setAttribute("viewBox", VB.join(" "));
+  const k = escalaPx() || 0.4, r = 5.5 / k, rv = 8 / k;
+  const orden = P.slice().sort((a, b) => visitado(a) - visitado(b));
+  $("#m-puntos").innerHTML = orden.map(p => {
+    const v = visitado(p), rr = v ? rv : r;
+    const chk = v ? `<path d="M${p.x - rr * .45} ${p.y} l${rr * .3} ${rr * .32} l${rr * .55} -${rr * .6}" style="stroke-width:${2 / k}"/>` : "";
+    return `<g class="m-p${v ? " v" : ""}${p.abierto ? "" : " n"}"><circle class="f" cx="${p.x}" cy="${p.y}" r="${rr}" style="stroke-width:${(v ? 1.5 : 1.8) / k}"/>${chk}</g>`;
+  }).join("");
+}
+function gestosMapa(){
+  const caja = $("#mapa-caja"), svg = $("#mapa-svg");
+  const pts = new Map(); let mov = 0, pinch = null;
+  const aSvg = (cx, cy) => { const b = svg.getBoundingClientRect(); return [VB[0] + (cx - b.left) / b.width * VB[2], VB[1] + (cy - b.top) / b.height * VB[3]]; };
+  function limitar(){
+    const minW = MAPA.W / 6; VB[2] = Math.min(MAPA.W, Math.max(minW, VB[2])); VB[3] = VB[2] * MAPA.H / MAPA.W;
+    VB[0] = Math.min(MAPA.W - VB[2], Math.max(0, VB[0])); VB[1] = Math.min(MAPA.H - VB[3], Math.max(0, VB[1]));
+    store.set("paradores-vb", VB); puntosMapa();
+  }
+  function zoom(f, cx, cy){ const [x, y] = cx == null ? [VB[0] + VB[2] / 2, VB[1] + VB[3] / 2] : aSvg(cx, cy);
+    const nw = VB[2] / f, nh = nw * MAPA.H / MAPA.W; VB = [x - (x - VB[0]) / f, y - (y - VB[1]) / f, nw, nh]; limitar(); }
+  $("#z-mas").onclick = () => zoom(1.6); $("#z-menos").onclick = () => zoom(1 / 1.6); $("#z-todo").onclick = () => { VB = [0, 0, MAPA.W, MAPA.H]; limitar(); };
+  svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); mov = 0;
+    if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), vb: VB.slice(), c: aSvg((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)}; } });
+  svg.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2 && pinch){
+      const [a, b] = [...pts.values()]; const f = Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d;
+      const nw = pinch.vb[2] / f; VB = [pinch.c[0] - (pinch.c[0] - pinch.vb[0]) / f, pinch.c[1] - (pinch.c[1] - pinch.vb[1]) / f, nw, nw * MAPA.H / MAPA.W]; mov = 99; limitar(); return;
+    }
+    const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; mov += Math.abs(dx) + Math.abs(dy);
+    if (mov > 8){ const k = escalaPx(); VB[0] -= dx / k; VB[1] -= dy / k; limitar(); }
+  });
+  const fin = e => {
+    if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (e.type === "pointerup" && mov <= 8 && pts.size === 0){
+      const [x, y] = aSvg(e.clientX, e.clientY), k = escalaPx(), rad = 26 / k;
+      const cerca = P.map(p => [p, Math.hypot(p.x - x, p.y - y)]).filter(([, d]) => d < rad).sort((a, b) => a[1] - b[1]).map(([p]) => p);
+      if (cerca.length === 1){ desde = "#mapa"; store.set("paradores-desde", desde); ir("#p/" + cerca[0].id); }
+      else if (cerca.length > 1) elegirCerca(cerca.slice(0, 8));
+    }
+  };
+  svg.addEventListener("pointerup", fin); svg.addEventListener("pointercancel", fin);
+  svg.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, {passive: false});
+  addEventListener("resize", puntosMapa);
+}
+function elegirCerca(L){
+  ventana(`<h2>¿Cuál de estos?</h2><p class="sub">En ese sitio hay varios paradores juntos.</p>
+    <ul class="lista">${L.map(p => `<li><button type="button" data-ir="#p/${p.id}" data-desde="#mapa" data-cierra><span class="mini">${sello(p)}</span><span><b>${esc(titulo(p))}</b><span>${esc(p.prov)}${visitado(p) ? " · ✓ con sello" : ""}</span></span></button></li>`).join("")}</ul>`, "Paradores cercanos");
+}
+
+/* ---------- Ficha ---------- */
+function pintarFicha(m, p){
+  const v = S.v[p.id], fs = p.fotos;
+  m.innerHTML = `<section class="pantalla">
+    <h1 class="ficha-tit">${esc(titulo(p))}</h1>
+    <p class="sub">${esc(p.prov)}${p.ccaa !== p.prov ? " · " + esc(p.ccaa) : ""}</p>
+    ${fs.length ? `<div class="fotos" tabindex="0" aria-label="Fotos (desliza para ver más)">${fs.map((f, i) => `<figure>${imgFoto(f, 960, f.pie ? f.pie : `Foto ${i + 1} de ${fs.length} del ${titulo(p)}`)}<figcaption>${credito(f)}</figcaption></figure>`).join("")}</div>
+      ${fs.length > 1 ? `<p class="ayuda">Desliza las fotos hacia un lado para ver ${fs.length === 2 ? "la otra" : "las demás"}.</p>` : ""}`
+      : `<div class="sin-foto"><div>${sello(p, {forzar: false})}<p>Todavía no hay fotos libres de este parador. Puedes ver las suyas en la web de Paradores.</p></div></div>`}
+    <dl class="datos"><dt>Edificio</dt><dd>${esc(p.ed)}</dd>
+      <dt>${p.abierto ? "Parador desde" : "Apertura"}</dt><dd>${p.abierto ? p.anio : "Aún no ha abierto"}</dd></dl>
+    <div class="caja" id="caja-visita"></div>
+    <div class="caja"><h2>Mis fotos</h2><div id="mis-fotos" class="mis-fotos"></div>
+      <label class="btn btn-2 btn-ancho" for="subir-fotos">${ico("foto")}Añadir fotos mías</label>
+      <input id="subir-fotos" type="file" accept="image/*" multiple class="sr-only">
+      <p class="ayuda">Se guardan solo en este iPhone. Haz de vez en cuando una copia en Ajustes.</p></div>
+    <div class="enlaces">
+      <button type="button" class="btn btn-2" id="quiero" aria-pressed="${!!S.quiero[p.id]}">${ico("corazon")}${S.quiero[p.id] ? "✓ En «Quiero ir»" : "Quiero ir"}</button>
+      ${p.web ? `<a class="btn btn-2" href="https://paradores.es/es/${p.web}" target="_blank" rel="noopener">${ico("web")}Ver en la web de Paradores<span class="sr-only"> (se abre fuera de la app)</span></a>` : ""}
+      <a class="btn btn-2" href="https://maps.apple.com/?q=${encodeURIComponent(titulo(p))}&ll=${p.lat},${p.lon}" target="_blank" rel="noopener">${ico("ruta")}Cómo llegar<span class="sr-only"> (abre Mapas)</span></a>
+    </div>
+  </section>`;
+  cajaVisita(p);
+  pintarMisFotos(p);
+  $("#subir-fotos").onchange = e => subirFotos(p, e.target.files);
+  $("#quiero").onclick = () => { if (S.quiero[p.id]) delete S.quiero[p.id]; else S.quiero[p.id] = 1; guardar();
+    const b = $("#quiero"); b.setAttribute("aria-pressed", !!S.quiero[p.id]); b.innerHTML = ico("corazon") + (S.quiero[p.id] ? "✓ En «Quiero ir»" : "Quiero ir"); };
+}
+function cajaVisita(p){
+  const c = $("#caja-visita"), v = S.v[p.id];
+  if (!p.abierto && !v){ c.innerHTML = `<h2>Mi sello</h2><p>Este parador todavía no ha abierto. Cuando abra, podrás poner aquí tu sello.</p>`; return; }
+  if (!v){
+    c.innerHTML = `<h2>Mi sello</h2><p>¿Has estado aquí? Pon tu sello y apunta cuándo fuiste y con quién.</p>
+      <button type="button" class="btn btn-1 btn-ancho" id="poner">⭐ He estado aquí</button>`;
+    $("#poner").onclick = () => formVisita(p);
+    return;
+  }
+  c.innerHTML = `<h2>Mi sello</h2><div class="visita">${sello(p)}<div>
+      <p><b>${v.f ? "Fui en " + esc(fechaTexto(v.f)) : "✓ He estado aquí"}</b></p>
+      ${v.con ? `<p>Con ${esc(v.con)}</p>` : ""}</div></div>
+    ${v.nota ? `<p class="nota">«${esc(v.nota)}»</p>` : ""}
+    <div class="acciones"><button type="button" class="btn btn-2" id="editar">Cambiar lo apuntado</button></div>`;
+  $("#editar").onclick = () => formVisita(p);
+}
+function formVisita(p){
+  const v = S.v[p.id] || {}, [a, mm] = (v.f || "").split("-");
+  const hoy = new Date().getFullYear();
+  const anios = []; for (let y = hoy; y >= 1940; y--) anios.push(y);
+  const conAntes = [...new Set(Object.values(S.v).map(x => x.con).filter(Boolean))];
+  ventana(`<h2>${v.t ? "Cambiar lo apuntado" : "Poner el sello"}</h2><p class="sub">${esc(titulo(p))}</p>
+    <form id="f-visita">
+      <div class="dos">
+        <label class="campo"><span>Año</span><select id="fv-a"><option value="">No sé</option>${anios.map(y => `<option ${String(y) === a ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+        <label class="campo"><span>Mes</span><select id="fv-m"><option value="">—</option>${MESES.map((x, i) => `<option value="${String(i + 1).padStart(2, "0")}" ${mm && +mm === i + 1 ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      </div>
+      <label class="campo"><span>¿Con quién fuiste?</span><input id="fv-con" list="fv-con-l" value="${esc(v.con || "")}" placeholder="Por ejemplo: con Juan" autocomplete="off">
+        <datalist id="fv-con-l">${conAntes.map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
+      <label class="campo"><span>¿Qué recuerdas?</span><textarea id="fv-nota" placeholder="La habitación, una comida, un paseo…">${esc(v.nota || "")}</textarea></label>
+      <p class="ayuda">Todo es opcional. Lo puedes cambiar cuando quieras.</p>
+      <div class="acciones"><button type="submit" class="btn btn-1">${v.t ? "Guardar" : "⭐ Poner el sello"}</button>
+        ${v.t ? `<button type="button" class="btn btn-3" id="fv-quitar">Quitar el sello</button>` : ""}</div>
+    </form>`, v.t ? "Cambiar lo apuntado" : "Poner el sello");
+  $("#f-visita").onsubmit = e => {
+    e.preventDefault();
+    const an = $("#fv-a").value, me = $("#fv-m").value;
+    const nuevo = !S.v[p.id];
+    S.v[p.id] = {f: an ? (me ? an + "-" + me : an) : "", con: $("#fv-con").value.trim(), nota: $("#fv-nota").value.trim(), t: v.t || Date.now()};
+    guardar(); cerrarVentana(); cajaVisita(p);
+    if (nuevo) estampar(p);
+  };
+  const q = $("#fv-quitar");
+  if (q) q.onclick = () => {
+    ventana(`<h2>¿Quitar el sello?</h2><p>Se borrará lo apuntado del ${esc(titulo(p))} (fecha, con quién y recuerdos). Tus fotos no se borran.</p>
+      <div class="acciones"><button type="button" class="btn btn-1" id="si-quitar">Sí, quitar el sello</button><button type="button" class="btn btn-2" data-cierra>No, dejarlo</button></div>`, "Quitar el sello");
+    $("#si-quitar").onclick = () => { delete S.v[p.id]; guardar(); cerrarVentana(); cajaVisita(p); aviso("Sello quitado."); };
+  };
+}
+function estampar(p){
+  const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = sello(p); d.setAttribute("aria-hidden", "true");
+  document.body.appendChild(d);
+  aviso(`¡Sello puesto! Ya llevas ${nVisitados()} de ${TOTAL}.`);
+  if (navigator.vibrate) navigator.vibrate(30);
+  setTimeout(() => d.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : 1400);
+}
+
+/* ---------- Mis fotos (IndexedDB, solo en este aparato) ---------- */
+let dbP = null;
+function db(){
+  if (dbP) return dbP;
+  dbP = new Promise((ok, ko) => { const r = indexedDB.open("paradores", 1);
+    r.onupgradeneeded = () => { const s = r.result.createObjectStore("fotos", {keyPath: "k", autoIncrement: true}); s.createIndex("pid", "pid"); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  return dbP;
+}
+async function fotosDe(pid){ const d = await db(); return new Promise(ok => { const r = d.transaction("fotos").objectStore("fotos").index("pid").getAll(pid); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); }); }
+async function todasFotos(){ const d = await db(); return new Promise(ok => { const r = d.transaction("fotos").objectStore("fotos").getAll(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); }); }
+async function ponerFoto(o){ const d = await db(); return new Promise((ok, ko) => { const t = d.transaction("fotos", "readwrite"); t.objectStore("fotos").add(o); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
+async function borrarFoto(k){ const d = await db(); return new Promise(ok => { const t = d.transaction("fotos", "readwrite"); t.objectStore("fotos").delete(k); t.oncomplete = ok; }); }
+async function borrarTodasFotos(){ const d = await db(); return new Promise(ok => { const t = d.transaction("fotos", "readwrite"); t.objectStore("fotos").clear(); t.oncomplete = ok; }); }
+async function reducir(file){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+}
+async function subirFotos(p, files){
+  if (!files || !files.length) return;
+  aviso("Guardando fotos…");
+  let n = 0;
+  for (const f of files){ try { const b = await reducir(f); await ponerFoto({pid: p.id, b, fecha: Date.now()}); n++; } catch(e){} }
+  aviso(n ? (n === 1 ? "Foto guardada." : n + " fotos guardadas.") : "No se ha podido guardar la foto.");
+  $("#subir-fotos").value = ""; pintarMisFotos(p);
+}
+const urls = [];
+async function pintarMisFotos(p){
+  const c = $("#mis-fotos"); if (!c) return;
+  urls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  const L = await fotosDe(p.id);
+  if (!L.length){ c.innerHTML = `<p class="ayuda" style="grid-column:1/-1">Aún no has añadido fotos tuyas de este parador.</p>`; return; }
+  c.innerHTML = L.map((f, i) => { const u = URL.createObjectURL(f.b); urls.push(u); return `<button type="button" data-k="${f.k}" aria-label="Ver tu foto ${i + 1}"><img src="${u}" alt=""></button>`; }).join("");
+  $$("button", c).forEach((b, i) => b.onclick = () => {
+    ventana(`<h2>Tu foto</h2><img class="foto-grande" src="${urls[i]}" alt="Tu foto ${i + 1} del ${esc(titulo(p))}">
+      <div class="acciones"><button type="button" class="btn btn-2" data-cierra>Cerrar</button><button type="button" class="btn btn-3" id="borra-foto">Borrar esta foto</button></div>`, "Tu foto");
+    $("#borra-foto").onclick = async () => { await borrarFoto(+b.dataset.k); cerrarVentana(); aviso("Foto borrada."); pintarMisFotos(p); };
+  });
+}
+
+/* ---------- Ventanas ---------- */
+let focoAntes = null;
+function ventana(html, etiqueta){
+  cerrarVentana(true);
+  focoAntes = document.activeElement;
+  const d = document.createElement("div"); d.className = "dlg"; d.id = "dlg";
+  d.innerHTML = `<div class="dlg-c" role="dialog" aria-modal="true" aria-label="${esc(etiqueta || "Ventana")}"><button type="button" class="dlg-x" data-cierra aria-label="Cerrar">✕</button>${html}</div>`;
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-cierra]")) cerrarVentana(); });
+  document.body.appendChild(d);
+  document.body.style.overflow = "hidden";
+  const c = $(".dlg-c", d), primero = c.querySelector("h2");
+  if (primero){ primero.tabIndex = -1; primero.focus(); }
+  // arrastrar hacia abajo para cerrar
+  let y0 = null;
+  c.addEventListener("touchstart", e => { y0 = c.scrollTop <= 0 ? e.touches[0].clientY : null; }, {passive: true});
+  c.addEventListener("touchend", e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 110) cerrarVentana(); y0 = null; }, {passive: true});
+  return d;
+}
+function cerrarVentana(sinFoco){
+  const d = $("#dlg"); if (!d) return;
+  d.remove(); document.body.style.overflow = "";
+  if (!sinFoco && focoAntes && focoAntes.isConnected) focoAntes.focus();
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#dlg")) cerrarVentana();
+  if (e.key === "Tab" && $("#dlg")){ const f = $$('#dlg button, #dlg a[href], #dlg input, #dlg select, #dlg textarea, #dlg [tabindex="0"]').filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return; const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0){ e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1){ e.preventDefault(); f[0].focus(); } }
+});
+let tAviso = null;
+function aviso(t){ const a = $("#aviso-vivo"); a.textContent = t; a.hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => a.hidden = true, 3500); }
+
+/* ---------- Juegos ---------- */
+const JUEGOS = {
+  foto: {nombre: "¿Qué parador es?", desc: "Mira la foto y elige su nombre", ic: "foto"},
+  donde: {nombre: "¿Dónde está?", desc: "Adivina la provincia de cada parador", ic: "pin"},
+  recuerdos: {nombre: "¿Te acuerdas?", desc: "Preguntas sobre tus propios viajes", ic: "corazon"},
+  parejas: {nombre: "Parejas", desc: "Junta cada foto con su nombre", ic: "cartas"}
+};
+function preguntasRecuerdos(){
+  const vis = Object.keys(S.v).filter(id => PID[id]).map(id => PID[id]);
+  const Q = [];
+  const noVis = ABIERTOS.filter(p => !visitado(p));
+  for (const p of barajar(vis).slice(0, 4)){
+    if (noVis.length >= 3) Q.push({t: "¿En cuál de estos paradores has estado?", ok: titulo(p), op: [titulo(p), ...barajar(noVis).slice(0, 3).map(titulo)], sub: "Solo uno tiene tu sello.", pid: p.id});
+  }
+  for (const p of vis){
+    const a = anioDe(S.v[p.id]);
+    if (a){ const otros = barajar([-6, -4, -3, -2, -1, 1, 2, 3, 4, 5].map(d => a + d).filter(y => y <= new Date().getFullYear() && y >= p.anio)).slice(0, 3);
+      if (otros.length >= 2) Q.push({t: `¿En qué año fuiste al ${titulo(p)}?`, ok: String(a), op: [String(a), ...otros.map(String)], pid: p.id}); }
+  }
+  const cons = [...new Set(vis.map(p => S.v[p.id].con).filter(Boolean))];
+  if (cons.length >= 2) for (const p of vis.filter(p => S.v[p.id].con)){
+    Q.push({t: `¿Con quién fuiste al ${titulo(p)}?`, ok: S.v[p.id].con, op: [S.v[p.id].con, ...barajar(cons.filter(c => c !== S.v[p.id].con)).slice(0, 3)], pid: p.id});
+  }
+  const fech = vis.filter(p => S.v[p.id].f);
+  for (let i = 0; i < 4 && fech.length >= 2; i++){
+    const [x, y] = barajar(fech); if (S.v[x.id].f === S.v[y.id].f) continue;
+    const pri = S.v[x.id].f < S.v[y.id].f ? x : y;
+    Q.push({t: "¿A cuál de estos dos fuiste antes?", ok: titulo(pri), op: [titulo(x), titulo(y)], pid: pri.id});
+  }
+  return barajar(Q).slice(0, 10).map(q => Object.assign(q, {op: barajar([...new Set(q.op)])}));
+}
+function pintarJugar(m){
+  const nq = preguntasRecuerdos().length;
+  m.innerHTML = `<section class="pantalla"><h1>Jugar</h1><p class="sub">Sin prisas: no hay reloj. Elige un juego.</p>
+    <div class="juegos">${Object.entries(JUEGOS).map(([k, j]) => {
+      const bloq = k === "recuerdos" && nq < 3;
+      const rec = S.rec[k];
+      return `<button type="button" class="juego-card" data-ir="#juego/${k}" ${bloq ? 'aria-disabled="true"' : ""}><span class="jc-ic">${ico(j.ic)}</span><span><b>${j.nombre}</b><span>${bloq ? "Pon al menos 3 sellos (mejor con fecha y con quién fuiste) para jugar a este." : j.desc}</span>${rec ? `<span>Tu mejor resultado: ${esc(rec)}</span>` : ""}</span></button>`;
+    }).join("")}</div></section>`;
+  $$('.juego-card[aria-disabled="true"]', m).forEach(b => b.addEventListener("click", e => { e.stopImmediatePropagation(); aviso("Primero pon al menos 3 sellos en tu pasaporte."); }, true));
+}
+function preguntasFoto(){
+  const pool = barajar(ABIERTOS.filter(p => fotosDel(p).length));
+  return pool.slice(0, 10).map(p => {
+    const misma = barajar(pool.filter(o => o !== p && o.ccaa === p.ccaa)).slice(0, 1);
+    const otros = barajar(pool.filter(o => o !== p && !misma.includes(o))).slice(0, 3 - misma.length);
+    const f = barajar(fotosDel(p))[0];
+    return {t: "¿Cuál es este parador?", foto: f, ok: titulo(p), op: barajar([p, ...misma, ...otros].map(titulo)), pid: p.id};
+  });
+}
+function preguntasDonde(){
+  const provs = [...new Set(ABIERTOS.map(p => p.prov))];
+  const pool = barajar(ABIERTOS.filter(p => !norm(p.nom).includes(norm(p.prov)) && !norm(p.prov).includes(norm(p.nom))));
+  return pool.slice(0, 10).map(p => ({t: `¿En qué provincia está el ${titulo(p)}?`, ok: p.prov, op: barajar([p.prov, ...barajar(provs.filter(x => x !== p.prov)).slice(0, 3)]), pid: p.id}));
+}
+function empezarJuego(m, k){
+  if (!JUEGOS[k]) return ir("#jugar");
+  if (k === "parejas") return jugarParejas(m);
+  const Q = k === "foto" ? preguntasFoto() : k === "donde" ? preguntasDonde() : preguntasRecuerdos();
+  if (k === "recuerdos" && Q.length < 3){ m.innerHTML = `<section class="pantalla"><h1>${JUEGOS[k].nombre}</h1><p>Para este juego hacen falta al menos 3 sellos en tu pasaporte, mejor con la fecha y con quién fuiste.</p><button type="button" class="btn btn-1 btn-ancho" data-ir="#pasaporte">Ir a mi pasaporte</button></section>`; return; }
+  juegoActivo = {k, Q, i: 0, bien: 0, hecho: false, respondida: false};
+  pregunta(m);
+}
+function pregunta(m){
+  const J = juegoActivo, q = J.Q[J.i];
+  m.innerHTML = `<section class="pantalla"><h1>${JUEGOS[J.k].nombre}</h1>
+    <div class="marcador"><span>Pregunta ${J.i + 1} de ${J.Q.length}</span><span>✓ ${J.bien} bien</span></div>
+    ${q.foto ? `${imgFoto(q.foto, 960, "Foto del parador que hay que adivinar", "q-foto")}<p class="q-cred">Foto: ${esc(q.foto.aut)} · ${esc(q.foto.lic)} (Wikimedia Commons)</p>` : ""}
+    <p class="pregunta" id="enunciado">${esc(q.t)}</p>${q.sub ? `<p class="sub">${esc(q.sub)}</p>` : ""}
+    <div class="respuestas" role="group" aria-labelledby="enunciado">${q.op.map(o => `<button type="button" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+    <div id="fb" aria-live="polite"></div></section>`;
+  $$(".respuestas button", m).forEach(b => b.onclick = () => responder(m, b));
+}
+function responder(m, b){
+  const J = juegoActivo, q = J.Q[J.i]; if (J.respondida) return; J.respondida = true;
+  const ok = b.dataset.o === q.ok; if (ok) J.bien++;
+  $$(".respuestas button", m).forEach(x => { x.disabled = true;
+    if (x.dataset.o === q.ok){ x.classList.add("ok"); x.insertAdjacentHTML("beforeend", '<span class="marca-r" aria-hidden="true">✓</span><span class="sr-only"> (correcta)</span>'); }
+    else if (x === b){ x.classList.add("ko"); x.insertAdjacentHTML("beforeend", '<span class="marca-r" aria-hidden="true">✗</span><span class="sr-only"> (tu respuesta)</span>'); }
+    else x.classList.add("apaga"); });
+  const ultima = J.i === J.Q.length - 1;
+  $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ko"}">${ok ? "✓ ¡Muy bien!" : "✗ Casi. Era: " + esc(q.ok)}</div>
+    <div class="acciones"><button type="button" class="btn btn-1" id="sig">${ultima ? "Ver el resultado" : "Siguiente pregunta ›"}</button>
+    ${q.pid ? `<button type="button" class="btn btn-2" data-ir="#p/${q.pid}" data-desde="#jugar">Ver este parador</button>` : ""}</div>`;
+  $(".marcador span:last-child", m).textContent = "✓ " + J.bien + " bien";
+  $("#sig").onclick = () => { if (ultima) finJuego(m); else { J.i++; J.respondida = false; pregunta(m); $("h1", m).focus(); } };
+  $("#sig").focus({preventScroll: false});
+}
+function finJuego(m){
+  const J = juegoActivo; J.hecho = true;
+  const txt = `${J.bien} de ${J.Q.length}`;
+  const prev = S.rec[J.k], mejor = !prev || J.bien > +prev.split(" ")[0];
+  if (mejor){ S.rec[J.k] = txt; guardar(); }
+  const frase = J.bien === J.Q.length ? "¡Perfecto! Todas bien." : J.bien >= J.Q.length * .7 ? "¡Muy bien! Sabes mucho de paradores." : J.bien >= J.Q.length * .4 ? "¡Bien! Cada vez te saldrá mejor." : "Lo importante es jugar. ¡Otra vez!";
+  m.innerHTML = `<section class="pantalla final"><h1>${JUEGOS[J.k].nombre}</h1>
+    <p class="grande">${txt}</p><p>${frase}${mejor && prev ? " ¡Es tu mejor resultado!" : ""}</p>
+    <div class="acciones"><button type="button" class="btn btn-1" id="otra">Jugar otra vez</button><button type="button" class="btn btn-2" data-ir="#jugar">Otros juegos</button></div></section>`;
+  $("#otra").onclick = () => empezarJuego(m, J.k);
+}
+function jugarParejas(m){
+  const vis = ABIERTOS.filter(p => visitado(p) && fotosDel(p).length);
+  const base = vis.length >= 6 ? barajar(vis) : barajar(ABIERTOS.filter(p => fotosDel(p).length));
+  const L = base.slice(0, 6);
+  const cartas = barajar(L.flatMap(p => [{p, tipo: "f", f: fotosDel(p)[0]}, {p, tipo: "n"}]));
+  juegoActivo = {k: "parejas", hecho: false, abiertas: [], hechas: 0, intentos: 0, empezado: false};
+  m.innerHTML = `<section class="pantalla"><h1>Parejas</h1>
+    <p class="sub">Toca dos cartas: una foto y un nombre. Si son del mismo parador, se quedan boca arriba.</p>
+    <div class="marcador"><span id="pj-int">Intentos: 0</span><span id="pj-hechas">0 de 6 parejas</span></div>
+    <div class="parejas">${cartas.map((c, i) => `<button type="button" class="carta" data-i="${i}" aria-label="Carta ${i + 1}, boca abajo"><svg class="dorso" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="3"/><circle cx="60" cy="60" r="40" fill="none" stroke="#fff" stroke-width="1.2"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${TIPO_IC.castillo}</g></svg></button>`).join("")}</div>
+    <div id="fb" aria-live="polite"></div></section>`;
+  const J = juegoActivo; let bloq = false;
+  const cara = (b, c) => { b.classList.add("abierta"); b.innerHTML = c.tipo === "f" ? `<img src="${fotoUrl(c.f, 500)}" alt="">` : `<span class="cn">${esc(c.p.nom)}</span>`;
+    b.setAttribute("aria-label", c.tipo === "f" ? `Foto del ${titulo(c.p)}` : titulo(c.p)); };
+  const dorsoHTML = $(".carta").innerHTML;
+  $$(".carta", m).forEach(b => b.onclick = () => {
+    if (bloq || b.classList.contains("abierta") || b.classList.contains("hecha")) return;
+    J.empezado = true;
+    const c = cartas[+b.dataset.i]; cara(b, c); J.abiertas.push(b);
+    if (J.abiertas.length < 2) return;
+    J.intentos++; $("#pj-int").textContent = "Intentos: " + J.intentos;
+    const [x, y] = J.abiertas, cx = cartas[+x.dataset.i], cy = cartas[+y.dataset.i];
+    if (cx.p === cy.p && cx.tipo !== cy.tipo){
+      [x, y].forEach(z => { z.classList.add("hecha"); z.setAttribute("aria-label", z.getAttribute("aria-label") + ", pareja hecha"); });
+      J.abiertas = []; J.hechas++; $("#pj-hechas").textContent = J.hechas + " de 6 parejas";
+      $("#fb").innerHTML = `<div class="fb ok">✓ ¡Pareja! ${esc(titulo(cx.p))}</div>`;
+      if (J.hechas === 6){
+        J.hecho = true;
+        const prev = S.rec.parejas, mejor = !prev || J.intentos < +prev.split(" ")[0];
+        if (mejor){ S.rec.parejas = J.intentos + " intentos"; guardar(); }
+        $("#fb").innerHTML = `<div class="fb ok">✓ ¡Todas las parejas en ${J.intentos} intentos!${mejor && prev ? " Es tu mejor resultado." : ""}</div>
+          <div class="acciones"><button type="button" class="btn btn-1" id="otra">Jugar otra vez</button><button type="button" class="btn btn-2" data-ir="#jugar">Otros juegos</button></div>`;
+        $("#otra").onclick = () => jugarParejas(m);
+      }
+    } else {
+      bloq = true;
+      $("#fb").innerHTML = `<div class="fb ko">✗ No son pareja. Se darán la vuelta solas.</div>`;
+      setTimeout(() => { [x, y].forEach(z => { z.classList.remove("abierta"); z.innerHTML = dorsoHTML; z.setAttribute("aria-label", `Carta ${+z.dataset.i + 1}, boca abajo`); }); J.abiertas = []; bloq = false; }, 1600);
+    }
+  });
+}
+// La actualización no corta un juego a medias
+function enJuego(){ const J = juegoActivo; return !!(J && !J.hecho && (J.k === "parejas" ? J.empezado : (J.i > 0 || J.respondida))); }
+
+/* ---------- Ajustes ---------- */
+const REPO = "https://github.com/indalo-apps/paradores";
+function abrirAjustes(){
+  const op = (grupo, val, txt, act) => `<button type="button" data-g="${grupo}" data-v="${val}" aria-pressed="${act === val}">${txt}</button>`;
+  const autores = new Map();
+  P.forEach(p => p.fotos.forEach(f => { if (f.aut !== "Paradores de Turismo") autores.set(f.aut, f.lic); }));
+  ventana(`<h2>Ajustes</h2>
+    <section class="aj-sec"><h3>Apariencia</h3>
+      <p class="ayuda">Tamaño de la letra</p><div class="opciones">${op("letra", "normal", "Normal", PREF.letra)}${op("letra", "grande", "Grande", PREF.letra)}${op("letra", "muy", "Muy grande", PREF.letra)}</div>
+      <p class="ayuda" style="margin-top:12px">Colores</p><div class="opciones">${op("tema", "auto", "Como el iPhone", PREF.tema)}${op("tema", "claro", "Claro", PREF.tema)}${op("tema", "oscuro", "Oscuro", PREF.tema)}</div></section>
+    <section class="aj-sec"><h3>Tus datos</h3>
+      <label class="campo"><span>Tu nombre</span><input id="aj-nombre" value="${esc(S.nombre)}" autocomplete="given-name"></label>
+      <p class="ayuda">Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Haz una copia de vez en cuando y guárdala en un sitio seguro (por ejemplo, en Archivos de iCloud).</p>
+      <div class="acciones"><button type="button" class="btn btn-2" id="aj-copia">Guardar una copia</button><label class="btn btn-2" for="aj-recuperar">Recuperar una copia</label></div>
+      <input type="file" id="aj-recuperar" accept="application/json,.json" class="sr-only">
+      <div class="acciones"><button type="button" class="btn btn-2" id="aj-bajar">Descargar las fotos para verlas sin internet</button></div>
+      <p class="ayuda" id="aj-msg" aria-live="polite"></p></section>
+    <section class="aj-sec"><h3>Instalar en el iPhone</h3>
+      ${IK.instalada() ? `<p class="aviso-ok">✓ Ya la estás usando como app instalada.</p>` : `<button type="button" class="btn btn-2 btn-ancho" id="aj-instalar">📲 Cómo añadirla a la pantalla de inicio</button>`}</section>
+    <section class="aj-sec"><h3>Acerca de</h3>
+      <p style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" alt="" width="56" height="56" style="border-radius:13px"><span><b>Mis Paradores</b><br>Versión ${VERSION}</span></p>
+      <p>Hecha por <b>Carlos Moreno Otto</b> para <b>Ana Otto</b>.</p>
+      <p class="ayuda">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
+      <div class="acciones"><a class="btn btn-2" href="${REPO}/issues" target="_blank" rel="noopener">✉️ Contacto y sugerencias</a><button type="button" class="btn btn-2" id="aj-priv">🔒 Privacidad</button></div></section>
+    <section class="aj-sec"><h3>Fotos y fuentes</h3>
+      <ul class="creditos">
+        <li>Casi todas las fotos son de <b>Paradores de Turismo de España</b>, que las cedió con licencia libre (CC BY-SA) a Wikimedia Commons. Debajo de cada foto está el enlace a su página.</li>
+        <li>Otras fotos, también de Wikimedia Commons: ${[...autores].map(([a, l]) => `${esc(a)} (${esc(l)})`).join(", ")}.</li>
+        <li>La lista de paradores y los enlaces de cada uno: <a href="https://paradores.es/es/paradores" target="_blank" rel="noopener">paradores.es</a> (diciembre de 2026).</li>
+        <li>El mapa: provincias y comunidades del Instituto Geográfico Nacional (es-atlas), como en nuestro Atlas.</li>
+      </ul></section>
+    <section class="aj-sec"><h3>Aviso</h3>
+      <p class="ayuda">Esta app no es de Paradores de Turismo de España ni tiene relación con la cadena: es un pasaporte personal para apuntar viajes. Puede contener errores. En caso de duda, la información fiable está en <a href="https://paradores.es" target="_blank" rel="noopener">paradores.es</a>.</p></section>
+    <section class="aj-sec"><h3>Versión</h3>
+      <p>Versión ${VERSION}. Se actualiza sola cuando hay una versión nueva.</p>
+      <div class="acciones"><button type="button" class="btn btn-2" id="aj-buscar">🔄 Buscar actualizaciones</button><button type="button" class="btn btn-2" id="aj-nov">Ver novedades</button></div>
+      <p class="ayuda" id="aj-ver" aria-live="polite"></p></section>`, "Ajustes");
+  $$("#dlg .opciones button").forEach(b => b.onclick = () => { PREF[b.dataset.g] = b.dataset.v; guardarPref();
+    $$(`#dlg .opciones button[data-g="${b.dataset.g}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); if (ruta() === "#mapa") puntosMapa(); });
+  $("#aj-nombre").onchange = e => { S.nombre = e.target.value.trim() || "Ana"; guardar(); if (ruta() === "#inicio" || ruta() === "") render(); };
+  $("#aj-copia").onclick = guardarCopia;
+  $("#aj-recuperar").onchange = e => recuperarCopia(e.target.files[0]);
+  $("#aj-bajar").onclick = bajarFotos;
+  const ins = $("#aj-instalar"); if (ins) ins.onclick = () => { cerrarVentana(); IK.abrirInstalar(); };
+  $("#aj-priv").onclick = () => ventana(`<h2>Privacidad</h2><p>Esta app no recoge ningún dato. No hay cuentas, ni publicidad, ni estadísticas.</p><p>Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Las fotos de los paradores se cargan desde Wikimedia Commons, y los enlaces llevan a la web de Paradores y a Mapas.</p><div class="acciones"><button type="button" class="btn btn-1" data-cierra>Entendido</button></div>`, "Privacidad");
+  $("#aj-buscar").onclick = e => IK.buscar(e.currentTarget, $("#aj-ver"));
+  $("#aj-nov").onclick = () => verNovedades(null);
+}
+function aBase64(blob){ return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(blob); }); }
+async function guardarCopia(){
+  const msg = $("#aj-msg"); msg.textContent = "Preparando la copia…";
+  const fotos = await todasFotos();
+  const datos = {app: "paradores", version: VERSION, fecha: new Date().toISOString(), datos: S, fotos: await Promise.all(fotos.map(async f => ({pid: f.pid, fecha: f.fecha, jpg: await aBase64(f.b)})))};
+  const nombre = `Mis Paradores - copia ${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([JSON.stringify(datos)], nombre, {type: "application/json"});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: "Copia de Mis Paradores"}); msg.textContent = "✓ Copia lista. Guárdala en Archivos o envíatela."; return; }
+  } catch(e){ if (e.name === "AbortError"){ msg.textContent = "Copia cancelada."; return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  msg.textContent = "✓ Copia descargada: " + nombre;
+}
+async function recuperarCopia(file){
+  const msg = $("#aj-msg"); if (!file) return;
+  let d; try { d = JSON.parse(await file.text()); } catch(e){ msg.textContent = "Ese archivo no es una copia de Mis Paradores."; return; }
+  if (!d || d.app !== "paradores" || !d.datos){ msg.textContent = "Ese archivo no es una copia de Mis Paradores."; return; }
+  const n = Object.keys(d.datos.v || {}).length;
+  ventana(`<h2>¿Recuperar la copia?</h2><p>La copia es del ${esc(new Date(d.fecha).toLocaleDateString("es-ES"))} y tiene ${n} sellos y ${(d.fotos || []).length} fotos tuyas.</p><p>Lo que tienes ahora en la app se sustituirá por lo de la copia.</p>
+    <div class="acciones"><button type="button" class="btn btn-1" id="si-rec">Sí, recuperarla</button><button type="button" class="btn btn-2" data-cierra>No</button></div>`, "Recuperar una copia");
+  $("#si-rec").onclick = async () => {
+    S = Object.assign({nombre: "Ana", v: {}, quiero: {}, rec: {}}, d.datos); guardar();
+    await borrarTodasFotos();
+    for (const f of d.fotos || []){ const bin = atob(f.jpg), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      await ponerFoto({pid: f.pid, fecha: f.fecha, b: new Blob([u], {type: "image/jpeg"})}); }
+    cerrarVentana(); aviso("✓ Copia recuperada."); render();
+  };
+}
+async function bajarFotos(){
+  const msg = $("#aj-msg"), b = $("#aj-bajar"); b.disabled = true;
+  const L = []; P.forEach(p => fotosDel(p).forEach((f, i) => { L.push(fotoUrl(f, 500)); if (i === 0) L.push(fotoUrl(f, 960)); }));
+  let n = 0, mal = 0;
+  for (let i = 0; i < L.length; i += 6){
+    await Promise.all(L.slice(i, i + 6).map(u => fetch(u, {mode: "no-cors"}).then(() => n++).catch(() => mal++)));
+    msg.textContent = `Descargando fotos: ${n + mal} de ${L.length}…`;
+  }
+  b.disabled = false;
+  msg.textContent = mal ? `Se han guardado ${n} fotos; ${mal} no se pudieron bajar (prueba otra vez con wifi).` : `✓ Hecho: ${n} fotos guardadas para verlas sin internet.`;
+}
+
+/* ---------- Novedades ---------- */
+function verNovedades(desdeV){
+  const L = NOVEDADES.filter(([v]) => !desdeV || IK.verCmp(v, desdeV) > 0).slice(0, 4);
+  ventana(`<h2>${desdeV ? "¡La app se ha actualizado!" : "Novedades"}</h2>${L.map(([v, it]) => `<h3 style="margin-top:12px">Versión ${v}</h3><ul>${it.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}
+    <div class="acciones"><button type="button" class="btn btn-1" data-cierra>Entendido</button></div>`, "Novedades");
+}
+
+/* ---------- Arranque ---------- */
+render();
+IK.init({nombre: "Mis Paradores", clave: "paradores", version: VERSION, esInicio: () => ruta() === "#inicio"});
+IK.autoActualizar({version: VERSION, enDibujo: enJuego});
+(function(){
+  const vista = store.get("paradores-version", null);
+  store.set("paradores-version", VERSION);
+  if (vista && IK.verCmp(VERSION, vista) > 0) setTimeout(() => verNovedades(vista), 700);
+})();
+if (IK.EN_WEB && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {}));

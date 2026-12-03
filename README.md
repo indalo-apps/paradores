@@ -1,0 +1,30 @@
+# Mis Paradores
+
+El pasaporte de Paradores de Ana: un sello por cada parador visitado (con fecha, con quién y recuerdos), sus propias fotos, el mapa de España con todos los paradores y cuatro juegos (¿Qué parador es?, ¿Dónde está?, ¿Te acuerdas? y Parejas).
+
+Publicada en **https://indalo-apps.github.io/paradores/**
+
+## Cómo sacar una versión nueva
+
+1. Cambiar el código en `src/` (los datos en `datos/`, que se generan con `herramientas/datos.py` y `herramientas/mapa.mjs`).
+2. Poner el número nuevo en `src/version.txt` y una entrada en `src/novedades.json`.
+3. `node herramientas/construir.js` (hace `index.html` y pone la versión en `CACHE` de `sw.js`).
+4. Commit que empiece por la versión (`v1.1: …`) y subir.
+
+## Autores
+
+Carlos Moreno Otto, para Ana Otto.
+
+## Fuentes
+
+- Fotos: Wikimedia Commons. Casi todas fueron cedidas por **Paradores de Turismo de España** con licencia CC BY-SA 4.0; el autor y la licencia de cada una salen debajo de la foto y en Ajustes.
+- Lista de paradores y enlaces: paradores.es (diciembre de 2026).
+- Mapa: provincias y comunidades del IGN (es-atlas), el mismo que usa el Atlas.
+
+## Licencia
+
+Todos los derechos reservados (ver `LICENSE`). Uso personal gratuito.
+
+## Aviso
+
+Esta app no es de Paradores de Turismo de España ni tiene relación con la cadena. Puede contener errores; la información fiable está en paradores.es.
