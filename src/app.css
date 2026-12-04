@@ -7,7 +7,7 @@
   --sombra:0 6px 22px -12px rgba(60,35,20,.45);
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,ui-serif,serif;
   --sans:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
-  --esc:1.12;--ik-accent:#7a1f2b;
+  --esc:1.12;--ik-accent:#7a1f2b;--mar-txt:#3f6f8a;
   color-scheme:light;
 }
 :root[data-letra="normal"]{--esc:1}
@@ -15,11 +15,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){
   --papel:#1a1613;--tarjeta:#25201c;--tinta:#f2eadf;--suave:#c9bba9;--linea:#3e352d;--borde:#948878;
   --vino:#f0a0aa;--vino-fondo:#9b2c3a;--sobre-vino:#fff;--oro:#d9b56a;--tinta-sello:#f0a0aa;
-  --bien:#9fd9a6;--bien-fondo:#1f3a23;--mal:#ffb2a6;--mal-fondo:#45201b;color-scheme:dark;--ik-accent:#9b2c3a}}
+  --bien:#9fd9a6;--bien-fondo:#1f3a23;--mal:#ffb2a6;--mal-fondo:#45201b;color-scheme:dark;--ik-accent:#9b2c3a;--mar-txt:#9cc5dc}}
 :root[data-tema="oscuro"]{
   --papel:#1a1613;--tarjeta:#25201c;--tinta:#f2eadf;--suave:#c9bba9;--linea:#3e352d;--borde:#948878;
   --vino:#f0a0aa;--vino-fondo:#9b2c3a;--sobre-vino:#fff;--oro:#d9b56a;--tinta-sello:#f0a0aa;
-  --bien:#9fd9a6;--bien-fondo:#1f3a23;--mal:#ffb2a6;--mal-fondo:#45201b;color-scheme:dark;--ik-accent:#9b2c3a}
+  --bien:#9fd9a6;--bien-fondo:#1f3a23;--mal:#ffb2a6;--mal-fondo:#45201b;color-scheme:dark;--ik-accent:#9b2c3a;--mar-txt:#9cc5dc}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--cab-h) + 12px)}
@@ -33,7 +33,7 @@ a{color:var(--vino)}
 :focus-visible{outline:3px solid #e0a526;outline-offset:2px;border-radius:6px}
 h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.15;margin:0}
 h1{font-size:1.75em}h2{font-size:1.35em}h3{font-size:1.1em}
-h1:focus{outline:none}
+h1:focus,.dlg-c h2:focus{outline:none}
 
 /* Cabecera */
 .cab{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--papel) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
@@ -130,7 +130,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .m-vec{fill:color-mix(in srgb,var(--oro) 16%,var(--tarjeta));stroke:color-mix(in srgb,var(--oro) 55%,var(--tarjeta));stroke-width:1.2;stroke-linejoin:round}
 .m-rot text{font-family:var(--serif);fill:var(--suave);font-size:17px;letter-spacing:3px;opacity:.85}
 .m-rot text.peq{font-size:14px}
-.m-rot text.mar{font-style:italic;letter-spacing:0;font-size:22px;fill:#3f6f8a;opacity:.9}
+.m-rot text.mar{font-style:italic;letter-spacing:0;font-size:22px;fill:var(--mar-txt);opacity:.9}
 .m-rosa{opacity:.8}.m-rosa circle,.m-rosa path{fill:none;stroke:var(--suave);stroke-width:1.2}
 .m-rosa .n{fill:var(--vino-fondo)}.m-rosa .e{fill:var(--oro)}.m-rosa text{font-family:var(--serif);font-size:13px;fill:var(--suave);stroke:none}
 .m-ccaa{fill:none;stroke:color-mix(in srgb,var(--oro) 70%,var(--tarjeta));stroke-width:1;stroke-dasharray:4 3}
@@ -145,8 +145,10 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .m-p .bad{fill:var(--bien);stroke:var(--tarjeta)}
 .m-p .ck{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
 .m-p.n circle.f{fill:color-mix(in srgb,var(--oro) 25%,var(--tarjeta));stroke:var(--oro);stroke-dasharray:2 2}
-.mapa-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.mapa-zoom button{width:52px;height:52px;border-radius:14px;border:1px solid var(--borde);background:var(--tarjeta);font-size:1.5em;font-weight:700;color:var(--tinta);box-shadow:var(--sombra)}
+/* Los botones del mapa van debajo, con su nombre, para no tapar ningún parador */
+.mapa-zoom{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.mapa-zoom button{flex:1 1 0;min-width:max-content;min-height:52px;padding:0 12px;border-radius:14px;border:1.5px solid var(--borde);background:var(--tarjeta);font-weight:700;color:var(--tinta);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.mapa-zoom button span{font-size:1.4em;line-height:1}
 .leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 2px;color:var(--suave);font-size:.95em}
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
 .leyenda svg{width:22px;height:22px}
@@ -307,8 +309,9 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .aviso-t{flex:1 1 10em;min-width:0}
 
 /* Versión 1.13: atajos, medallas, cifras, top 5, próximo parador y juegos nuevos */
-.atajos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.atajos .btn{flex-direction:column;gap:4px;min-height:80px;padding:8px 4px;font-size:.95em;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+/* Si no caben las tres palabras enteras (móvil estrecho o letra muy grande), pasan a dos filas en vez de partir la palabra */
+.atajos{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(30%,6.2em),1fr));gap:10px}
+.atajos .btn{flex-direction:column;gap:4px;min-height:80px;padding:8px 4px;font-size:.95em;line-height:1.15;min-width:0;overflow-wrap:normal;white-space:nowrap}
 .atajos .ico{width:26px;height:26px}
 .medalla{flex:none;width:58px;height:58px;color:var(--suave)}
 .medalla .m-a{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:4 3}
@@ -359,3 +362,19 @@ div.fila-med{border-style:dashed}
 .sp-ck{flex:none;width:1.2em;color:var(--bien);font-weight:800}
 .sp-lista li.hecha{border-color:var(--bien)}
 .sp-lista li.hecha .sp-w{text-decoration:line-through;text-decoration-thickness:2px}
+
+/* En el modo oscuro, los rótulos del mapa (países y mares) se leen mejor */
+@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .m-rot text{opacity:1}}
+:root[data-tema="oscuro"] .m-rot text{opacity:1}
+
+/* Foto que no ha cargado: un hueco que lo explica, del mismo tamaño que la foto */
+.foto-falta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;aspect-ratio:4/3;padding:16px;border-radius:16px;
+  background:var(--linea);color:var(--tinta);text-align:center;font-size:.95em;line-height:1.3}
+.foto-falta svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sueno .foto-falta{aspect-ratio:16/9;border-radius:0}
+.carta .foto-falta{aspect-ratio:auto;height:100%;border-radius:0;padding:6px;font-size:.75em}
+.detalle .foto-falta{border-radius:0}
+
+/* Móviles muy estrechos (320 px): sin el icono de la cabecera, para que «Mis Paradores» quepa en una línea */
+@media (max-width:359px){.cab .marca img{display:none}}
+.cab .marca{white-space:nowrap}

@@ -71,7 +71,22 @@ function credito(f){
 }
 const fotosDel = p => p.fotos.filter(f => !f.pie);    // fotos del propio parador (no las de su pueblo)
 function imgFoto(f, w, alt, cls = ""){
-  return `<img class="${cls}" src="${fotoUrl(f, w)}" alt="${esc(alt)}" crossorigin="anonymous" loading="lazy" decoding="async" onerror="this.onerror=null;if(this.src.indexOf('/500px-')<0)this.src=this.src.replace(/\\/\\d+px-/,'/500px-')">`;
+  return `<img class="${cls}" src="${fotoUrl(f, w)}" alt="${esc(alt)}" crossorigin="anonymous" loading="lazy" decoding="async" onerror="fotoFalla(this)">`;
+}
+// Si una foto no carga, se prueba una vez en 500 px; si tampoco, se pone un hueco que lo explica (nunca la imagen rota)
+function fotoFalla(img){
+  if (img.src.indexOf("/500px-") < 0){ img.src = img.src.replace(/\/\d+px-/, "/500px-"); return; }
+  img.onerror = null;
+  const s = document.createElement("span");
+  s.className = "foto-falta " + img.className; s.setAttribute("role", "img");
+  s.setAttribute("aria-label", (img.alt ? img.alt + ". " : "") + "No se ha podido cargar");
+  s.innerHTML = `${ico("foto")}<span>${navigator.onLine === false ? "Sin conexión. La foto se verá cuando vuelva internet." : "Esta foto no se ha podido cargar ahora."}</span>`;
+  img.replaceWith(s);
+  document.dispatchEvent(new CustomEvent("foto-falla", {detail: s}));
+}
+// ¿Está ya guardada esta foto para verla sin conexión? (la guarda el service worker la primera vez que se ve)
+async function fotoGuardada(f, w){
+  try { return !!(await caches.match(fotoUrl(f, w)) || await caches.match(fotoUrl(f, 500))); } catch(e){ return false; }
 }
 
 /* ---------- Iconos ---------- */
@@ -127,6 +142,15 @@ function sello(p, opts = {}){
   const ft = hecho && opts.foto !== false ? fotosDel(p)[0] : null;   // con sello, el círculo se rellena con la foto del parador
   const insignia = hecho && opts.insignia !== false
     ? `<g aria-hidden="true"><circle cx="98" cy="98" r="15" fill="var(--tinta-sello)" stroke="var(--tarjeta)" stroke-width="3"/><path d="m90.5 98.5 5 5 9.5-10.5" fill="none" stroke="var(--tarjeta)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>` : "";
+  // Fecha de abajo: con foto va en el arco de radio 51 (largo π·51). La insignia ✓ ocupa ese arco desde unos 117°
+  // (0° = izquierda, 180° = derecha), así que la fecha tiene que acabar antes, contando el giro del sello
+  let fsB = ft ? 6.6 : 7.2, offB = 50;
+  if (abajo && ft && insignia){
+    const arco = Math.PI * 51, lim = (112 - Math.max(0, -rot)) / 180 * arco, n = abajo.length;
+    let L = n * (fsB * .72 + .8);
+    if (L > lim - 6){ fsB = +(((lim - 6) / n - .8) / .72).toFixed(2); L = lim - 6; }
+    offB = +(Math.min(arco / 2, lim - L / 2) / arco * 100).toFixed(1);
+  }
   const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(hecho ? "Sello de " + titulo(p) + (v && v.f ? ", " + fechaTexto(v.f) : "") : titulo(p) + ", sin sello")}" class="sello${hecho ? " puesto" : ""}">
     <g transform="rotate(${rot} 60 60)" fill="none" stroke="${color}" ${hecho ? "" : 'opacity=".5"'}>
       ${hecho ? `<circle cx="60" cy="60" r="55" fill="${color}" fill-opacity=".08" stroke="none"/>` : ""}
@@ -135,7 +159,7 @@ function sello(p, opts = {}){
       <path id="${id}t" d="${ft ? "M14 60a46 46 0 0 1 92 0" : "M18 60a42 42 0 0 1 84 0"}" stroke="none"/>
       <path id="${id}b" d="${ft ? "M9 60a51 51 0 0 0 102 0" : "M22 62a38 38 0 0 0 76 0"}" stroke="none"/>
       <text font-family="Georgia,serif" font-weight="700" font-size="${ft ? +(fs * .88).toFixed(1) : fs}" letter-spacing=".6" fill="${color}" stroke="none"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(nombre)}</textPath></text>
-      ${abajo ? `<text font-family="Georgia,serif" font-size="${ft ? 6.6 : 7.2}" font-weight="700" letter-spacing=".8" fill="${color}" stroke="none"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(abajo)}</textPath></text>` : ""}
+      ${abajo ? `<text class="s-fecha" font-family="Georgia,serif" font-size="${fsB}" font-weight="700" letter-spacing=".8" fill="${color}" stroke="none"><textPath href="#${id}b" startOffset="${offB}%" text-anchor="middle">${esc(abajo)}</textPath></text>` : ""}
       <g class="ic-tipo" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 ${abajo ? -2 : 2})">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>
       <path d="M13 60h5M102 60h5" stroke-width="2"/>
     </g>${insignia}</svg>`;
@@ -233,13 +257,13 @@ function pintarInicio(m){
         <text x="60" y="68" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${n > 99 ? 32 : 40}" fill="var(--tinta-sello)">${n}</text></svg>
       <div class="cuenta-t" style="flex:1;min-width:0">
         <b>${n === 0 ? "Aún no hay sellos" : n === 1 ? "Has estado en 1 parador" : `Has estado en ${n} paradores`}</b>
-        <span>${n === 0 ? `Marca los ${TOTAL} que conoces.` : n >= TOTAL ? "¡Los tienes todos!" : `de ${TOTAL}. Te faltan ${TOTAL - n}.`}</span>
+        <span>${n === 0 ? `Marca los que conoces (hay ${TOTAL}).` : n >= TOTAL ? "¡Los tienes todos!" : `de ${TOTAL}. Te faltan ${TOTAL - n}.`}</span>
         <div class="barra" role="img" aria-label="${pct} por ciento"><i style="width:${pct}%"></i></div>
       </div>
     </div>
     <div class="acciones-inicio">
       <button type="button" class="btn btn-1 btn-ancho" id="ini-marcar">⭐ ${n === 0 ? "Poner mi primer sello" : "Poner más sellos"}</button>
-      ${n ? `<div class="atajos"><button type="button" class="btn btn-2" data-ir="#viajes">${ico("viajes")}<span>Mis viajes</span></button><button type="button" class="btn btn-2" data-ir="#medallas">${ico("medalla")}<span>Mis medallas</span></button><button type="button" class="btn btn-2" data-ir="#cifras">${ico("cifras")}<span>Mis cifras</span></button></div>` : ""}
+      ${n ? `<div class="atajos"><button type="button" class="btn btn-2" data-ir="#viajes">${ico("viajes")}<span>Viajes</span></button><button type="button" class="btn btn-2" data-ir="#medallas">${ico("medalla")}<span>Medallas</span></button><button type="button" class="btn btn-2" data-ir="#cifras">${ico("cifras")}<span>Cifras</span></button></div>` : ""}
     </div>
     ${cajaProximo()}
     ${haceFaltaCopia() ? `<div class="consejo copia"><p><b>Guarda una copia de tus sellos</b><br>${ultimaCopia() ? "Hace tiempo que no haces una." : "Todavía no has hecho ninguna."} Así no se pierden tus recuerdos si cambias de iPhone o se borra la app.</p><button type="button" class="btn btn-1" id="ir-copia">Guardar mis recuerdos</button></div>` : ""}
@@ -447,7 +471,7 @@ function pintarCifras(m){
   const anios = aniosVisitas();
   if (anioCifras && !anios.includes(anioCifras)) anioCifras = "";
   const d = cifras(anioCifras), fila = (t, v, s) => `<dt>${t}</dt><dd>${v}${s ? `<small>${s}</small>` : ""}</dd>`;
-  const aniosOrd = Object.keys(d.porAnio).sort().reverse(), maxA = Math.max(1, ...Object.values(d.porAnio));
+  const aniosOrd = Object.keys(d.porAnio).sort().reverse(), maxA = Math.max(4, ...Object.values(d.porAnio));
   const mejorAnio = aniosOrd.slice().sort((a, b) => d.porAnio[b] - d.porAnio[a])[0];
   m.innerHTML = `<section class="pantalla"><h1>Mis cifras</h1>
     <p class="sub">${anioCifras ? "Tu año " + esc(anioCifras) + "." : "Todos tus viajes juntos."}</p>
@@ -592,8 +616,8 @@ function pintarMapa(m){
         <path class="m-tierra" d="${MAPA.tierra}"/><path class="m-ccaa" d="${MAPA.ccaa}"/><path class="m-marco" d="${MAPA.marco}"/>
         <g class="m-rosa" aria-hidden="true" transform="translate(905 690)"><circle r="34"/><circle r="24.5"/><path class="n" d="M0-42 7 0 0 42-7 0z"/><path class="e" d="M-42 0 0-7 42 0 0 7z"/><text y="-47" text-anchor="middle">N</text></g>
         <g id="m-puntos"></g></svg>
-      <div class="mapa-zoom"><button type="button" id="z-mas" aria-label="Acercar">+</button><button type="button" id="z-menos" aria-label="Alejar">−</button><button type="button" id="z-todo" aria-label="Ver toda España">⤢</button></div>
     </div>
+    <div class="mapa-zoom" role="group" aria-label="Acercar o alejar el mapa"><button type="button" id="z-mas"><span aria-hidden="true">+</span> Acercar</button><button type="button" id="z-menos"><span aria-hidden="true">−</span> Alejar</button><button type="button" id="z-todo">Toda España</button></div>
     <div class="leyenda">
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="var(--vino-fondo)"/><path d="m6.5 11 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Con sello</span>
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--tarjeta)" stroke="var(--suave)" stroke-width="2.2"/></svg>Sin sello</span>
@@ -967,10 +991,39 @@ function preguntasAntes(){
 }
 const puntoZoom = () => ({x: 15 + Math.random() * 70, y: 20 + Math.random() * 60});
 function preguntasDetalle(){ return preguntasFoto().map(q => Object.assign(q, {t: "¿De qué parador es este detalle?", zoom: puntoZoom()})); }
+const GEN_FOTO = {foto: () => preguntasFoto(), detalle: () => preguntasDetalle(), antes: () => preguntasAntes()};
+// Sin conexión, los juegos de fotos usan solo las fotos que ya están guardadas en el iPhone
+async function preguntasSinConexion(k, cuantas){
+  const vistos = new Set(), L = [];
+  for (let i = 0; i < 12 && L.length < 60; i++) for (const q of GEN_FOTO[k]()) if (!vistos.has(q.pid)){ vistos.add(q.pid); L.push(q); }
+  const ok = await Promise.all(L.map(q => fotoGuardada(q.foto, 960)));
+  return L.filter((q, i) => ok[i]).slice(0, cuantas);
+}
+function sinFotosHTML(nombre){
+  return `<section class="pantalla"><h1>${nombre}</h1><p>Ahora no hay conexión a internet y este juego necesita fotos que todavía no están guardadas en el iPhone.</p>
+    <p>Mientras tanto puedes jugar a «¿Dónde está?», «¿Te acuerdas?» o a la sopa de letras, que funcionan sin internet.</p>
+    <div class="acciones"><button type="button" class="btn btn-1" data-ir="#jugar">Otros juegos</button></div></section>`;
+}
+// Si la foto de una pregunta no carga (y aún no se ha contestado), se cambia por otra pregunta, hasta 3 veces
+document.addEventListener("foto-falla", e => {
+  const J = juegoActivo, el = e.detail;
+  if (!J || !J.Q || !GEN_FOTO[J.k] || J.respondida || !el.classList.contains("q-foto")) return;
+  if ((J.cambios = (J.cambios || 0) + 1) > 3) return;
+  const usados = new Set(J.Q.map(q => q.pid)), nueva = GEN_FOTO[J.k]().find(q => !usados.has(q.pid));
+  if (!nueva) return;
+  J.Q[J.i] = nueva; pregunta($("#main"));
+});
 function empezarJuego(m, k){
   if (!JUEGOS[k]) return ir("#jugar");
   if (k === "parejas") return jugarParejas(m);
   if (k === "sopa") return jugarSopa(m);
+  if (GEN_FOTO[k] && navigator.onLine === false){
+    m.innerHTML = `<section class="pantalla"><h1>${JUEGOS[k].nombre}</h1><p>Preparando las preguntas…</p></section>`;
+    preguntasSinConexion(k, 10).then(Q => { if (ruta() !== "#juego/" + k) return;
+      if (Q.length < 3){ m.innerHTML = sinFotosHTML(JUEGOS[k].nombre); return; }
+      juegoActivo = {k, Q, i: 0, bien: 0, hecho: false, respondida: false}; pregunta(m); });
+    return;
+  }
   const Q = k === "foto" ? preguntasFoto() : k === "detalle" ? preguntasDetalle() : k === "antes" ? preguntasAntes() : k === "donde" ? preguntasDonde() : preguntasRecuerdos();
   if (k === "recuerdos" && Q.length < 3){ m.innerHTML = `<section class="pantalla"><h1>${JUEGOS[k].nombre}</h1><p>Para este juego hacen falta al menos 3 sellos en tu pasaporte, mejor con la fecha y con quién fuiste.</p><button type="button" class="btn btn-1 btn-ancho" id="j-poner">⭐ Poner sellos</button></section>`; $("#j-poner").onclick = () => { modoMarcar = true; ir("#pasaporte"); }; return; }
   juegoActivo = {k, Q, i: 0, bien: 0, hecho: false, respondida: false};
@@ -1016,9 +1069,17 @@ function finJuego(m){
     <div class="acciones"><button type="button" class="btn btn-1" id="otra">Jugar otra vez</button><button type="button" class="btn btn-2" data-ir="#jugar">Otros juegos</button></div></section>`;
   $("#otra").onclick = () => empezarJuego(m, J.k);
 }
-function jugarParejas(m){
+async function jugarParejas(m){
   const vis = ABIERTOS.filter(p => visitado(p) && fotosDel(p).length);
-  const base = vis.length >= 6 ? barajar(vis) : barajar(ABIERTOS.filter(p => fotosDel(p).length));
+  let base = vis.length >= 6 ? barajar(vis) : barajar(ABIERTOS.filter(p => fotosDel(p).length));
+  if (navigator.onLine === false){
+    m.innerHTML = `<section class="pantalla"><h1>Parejas</h1><p>Preparando las cartas…</p></section>`;
+    const todos = barajar([...new Set([...base, ...ABIERTOS.filter(p => fotosDel(p).length)])]);
+    const ok = await Promise.all(todos.map(p => caches.match(fotoUrl(fotosDel(p)[0], 500)).then(Boolean).catch(() => false)));
+    base = todos.filter((p, i) => ok[i]);
+    if (ruta() !== "#juego/parejas") return;
+    if (base.length < 6){ m.innerHTML = sinFotosHTML("Parejas"); return; }
+  }
   const L = base.slice(0, 6);
   const cartas = barajar(L.flatMap(p => [{p, tipo: "f", f: fotosDel(p)[0]}, {p, tipo: "n"}]));
   juegoActivo = {k: "parejas", hecho: false, abiertas: [], hechas: 0, intentos: 0, empezado: false};
@@ -1029,7 +1090,7 @@ function jugarParejas(m){
     <div id="fb" aria-live="polite"></div>
     <p class="q-cred">Las fotos son de Paradores de Turismo de España y de otros autores, con licencia libre (CC BY-SA), de Wikimedia Commons. Los autores están en Ajustes, en «Fotos y fuentes».</p></section>`;
   const J = juegoActivo; let bloq = false;
-  const cara = (b, c) => { b.classList.add("abierta"); b.innerHTML = c.tipo === "f" ? `<img src="${fotoUrl(c.f, 500)}" alt="" crossorigin="anonymous">` : `<span class="cn">${esc(c.p.nom)}</span>`;
+  const cara = (b, c) => { b.classList.add("abierta"); b.innerHTML = c.tipo === "f" ? `<img src="${fotoUrl(c.f, 500)}" alt="" crossorigin="anonymous" onerror="fotoFalla(this)">` : `<span class="cn">${esc(c.p.nom)}</span>`;
     b.setAttribute("aria-label", c.tipo === "f" ? `Foto del ${titulo(c.p)}` : titulo(c.p)); };
   const dorsoHTML = $(".carta").innerHTML;
   $$(".carta", m).forEach(b => b.onclick = () => {
@@ -1058,39 +1119,49 @@ function jugarParejas(m){
     }
   });
 }
-// ---- Sopa de letras: 7 × 7, seis nombres de paradores, en horizontal, vertical y diagonal (siempre de izquierda a derecha o de arriba abajo)
+// ---- Sopa de letras: 7 × 7 (casillas de 44 px como mínimo), seis nombres de paradores de 4 a 6 letras, repartidos en horizontal, vertical y diagonal
+// (siempre de izquierda a derecha o de arriba abajo). Como mucho 3 en la misma dirección y al menos 1 en diagonal,
+// y nunca una palabra que ocupe toda una fila o columna: así hay que buscar de verdad.
 const SOPA_N = 7, SOPA_DIR = [[0, 1], [1, 0], [1, 1]], SOPA_NO = /^(SANTO|SANTA|CASA|COSTA|CRUZ|DEL)$/;
 function palabrasSopa(){
   const M = new Map();
   for (const p of ABIERTOS) for (const w of p.nom.split(/[\s\-]+/)){
     const x = norm(w).toUpperCase();
-    if (/^[A-Z]{4,7}$/.test(x) && !SOPA_NO.test(x) && !M.has(x)) M.set(x, p);
+    if (/^[A-Z]{4,6}$/.test(x) && !SOPA_NO.test(x) && !M.has(x)) M.set(x, p);
   }
   return M;
 }
 function generarSopa(){
   const M = palabrasSopa(), N = SOPA_N;
-  for (let intento = 0; intento < 200; intento++){
-    const G = Array.from({length: N}, () => Array(N).fill("")), pon = [];
-    const cand = barajar([...M.keys()]).sort((a, b) => b.length - a.length + (Math.random() - .5) * 2.5);
-    for (const w of cand){
+  for (let intento = 0; intento < 300; intento++){
+    const G = Array.from({length: N}, () => Array(N).fill("")), pon = [], usadas = [0, 0, 0];
+    // Una diagonal primero (si no, casi nunca cabe al final); luego las demás direcciones al azar
+    const orden = [2, ...barajar([0, 1, 0, 1, 2, 0, 1])];
+    for (const w of barajar([...M.keys()])){
       if (pon.length === 6) break;
       if (pon.some(q => q.w.includes(w) || w.includes(q.w))) continue;
+      const d = orden[pon.length], [dr, dc] = SOPA_DIR[d];
+      if (usadas[d] >= 3) continue;
       const sitios = [];
-      for (const [dr, dc] of SOPA_DIR) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
         const r2 = r + dr * (w.length - 1), c2 = c + dc * (w.length - 1);
         if (r2 >= N || c2 >= N) continue;
-        let bien = true; for (let i = 0; i < w.length && bien; i++){ const x = G[r + dr * i][c + dc * i]; if (x && x !== w[i]) bien = false; }
-        if (bien) sitios.push([r, c, dr, dc]);
+        let bien = true, cruza = 0;
+        for (let i = 0; i < w.length && bien; i++){ const x = G[r + dr * i][c + dc * i]; if (x && x !== w[i]) bien = false; else if (x) cruza++; }
+        if (bien && cruza < w.length) sitios.push([r, c]);
       }
       if (!sitios.length) continue;
-      const [r, c, dr, dc] = sitios[Math.floor(Math.random() * sitios.length)], cel = [];
+      const [r, c] = sitios[Math.floor(Math.random() * sitios.length)], cel = [];
       for (let i = 0; i < w.length; i++){ G[r + dr * i][c + dc * i] = w[i]; cel.push([r + dr * i, c + dc * i]); }
-      pon.push({w, p: M.get(w), cel});
+      pon.push({w, p: M.get(w), cel}); usadas[d]++;
     }
-    if (pon.length < 6) continue;
-    const relleno = barajar(pon.flatMap(q => q.w.split("")).concat("AEIOUAEO".split("")));
+    if (pon.length < 6 || !usadas[2]) continue;
+    const relleno = barajar(pon.flatMap(q => q.w.split("")).concat("AEIOUAEORSNL".split("")));
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c]) G[r][c] = relleno[Math.floor(Math.random() * relleno.length)];
+    // Que no aparezca por casualidad otra copia de una palabra (sería confuso)
+    const texto = dir => { const L = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ if (r - dir[0] >= 0 && c - dir[1] >= 0) continue; let t = ""; for (let i = 0; r + dir[0] * i < N && c + dir[1] * i < N; i++) t += G[r + dir[0] * i][c + dir[1] * i]; L.push(t); } return L.join("|"); };
+    const todo = SOPA_DIR.map(texto).join("|");
+    if (pon.some(q => todo.split(q.w).length - 1 > 1)) continue;
     return {G, pon: barajar(pon).sort((a, b) => a.w.localeCompare(b.w, "es"))};
   }
   return null;
@@ -1341,7 +1412,7 @@ function verNovedades(desdeV){
 // La primera vez que se abre la app (sin nombre guardado) se pregunta cómo se llama; solo una vez
 function preguntarNombre(){
   S.nombreAsk = true; guardar();
-  ventana(`<h2>¡Hola! Bienvenido a Mis Paradores</h2><p>¿Cómo te llamas? Así te saludaré en el inicio y saldrá en tu tarjeta del pasaporte.</p>
+  ventana(`<h2>¡Hola! Te damos la bienvenida a Mis Paradores</h2><p>¿Cómo te llamas? Así te saludaré en el inicio y saldrá en tu tarjeta del pasaporte.</p>
     <form id="f-nombre"><label class="campo"><span>Tu nombre</span><input id="nb-n" maxlength="40" autocomplete="given-name" enterkeyhint="done"></label>
       <div class="acciones"><button type="submit" class="btn btn-1">Guardar mi nombre</button><button type="button" class="btn btn-3" data-cierra>Ahora no</button></div></form>
     <p class="ayuda">Lo puedes cambiar cuando quieras en Ajustes.</p>`, "Tu nombre");

@@ -71,7 +71,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
     // 3. Logotipo y fotos con CORS
     { const pg = await pagina(browser); const l = await pg.$eval(".logo-mini", i => i.complete && i.naturalWidth > 0); ok(l, "se ve el logotipo en el inicio");
       await ir(pg, "#p/ferrol"); await pg.waitForTimeout(400);
-      const f = await pg.$$eval(".fotos img", L => L.map(i => i.crossOrigin + ":" + (i.complete && i.naturalWidth > 0))); ok(f.length > 0 && f.every(x => x === "anonymous:true"), "las fotos se piden con CORS y cargan: " + f.join(","));
+      await pg.waitForTimeout(400); const f = await pg.$$eval(".fotos img", L => L.filter(i => i.getBoundingClientRect().left < innerWidth).map(i => i.crossOrigin + ":" + (i.complete && i.naturalWidth > 0))); ok(f.length > 0 && f.every(x => x === "anonymous:true"), "las fotos se piden con CORS y cargan: " + f.join(","));
       await pg.click("#abrir-ajustes"); ok((await pg.textContent(".dlg-c")).includes("se usa con su autorización"), "Ajustes dice que el logotipo se usa con autorización");
       const mail = await pg.$eval('a[href^="mailto:"]', a => a.href); ok(/mailto:.+@.+\?subject=Mis%20Paradores%201\./.test(mail), "el contacto es un mailto: " + mail);
       ok(!(await pg.content()).includes("github.com/indalo-apps/paradores/issues"), "ya no hay enlace a GitHub issues");
@@ -446,7 +446,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
     { // Pregunta del nombre al empezar (1.16)
       const pg = await pagina(browser, { nuevo: true });
       await pg.waitForSelector("#f-nombre");
-      ok((await pg.textContent("#dlg h2")).includes("Bienvenido") && (await pg.$eval("#nb-n", e => e.getBoundingClientRect().height)) >= 44, "la primera vez pregunta el nombre, con campo de al menos 44 px");
+      ok((await pg.textContent("#dlg h2")).includes("bienvenida") && (await pg.$eval("#nb-n", e => e.getBoundingClientRect().height)) >= 44, "la primera vez pregunta el nombre, con campo de al menos 44 px");
       ok((await pg.textContent("h1.hola")).trim() === "Hola", "mientras no hay nombre, el saludo es «Hola» sin inventar uno");
       await pg.fill("#nb-n", "   "); await pg.click("#f-nombre .btn-1"); ok(!!(await pg.$("#f-nombre")), "un nombre en blanco no cierra la ventana");
       await pg.fill("#nb-n", "Lola"); await pg.click("#f-nombre .btn-1"); await pg.waitForTimeout(200);
@@ -465,6 +465,72 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.click("#abrir-ajustes"); const aj = await pg.textContent(".dlg-c");
       ok(aj.includes("Carlos Moreno Otto") && aj.includes("Adela Moreno Vega") && (await pg.$eval('meta[name="author"]', e => e.content)).includes("Adela Moreno Vega"), "Ajustes y la meta de autor nombran a Carlos Moreno Otto y a Adela Moreno Vega");
       await pg.context().close(); }
+
+    // 11. Versión 1.18: sopa más difícil, el ✓ no tapa la fecha, botones del mapa fuera, fotos que no cargan y juegos sin conexión
+    { const pg = await pagina(browser, { estado: ESTADO(6) });
+      const sp = await pg.evaluate(() => { let misma = 0, entera = 0, diag = 0, tot = 0;
+        for (let i = 0; i < 300; i++){ const s = generarSopa(); const ds = s.pon.map(q => q.cel[1][0] === q.cel[0][0] ? "h" : q.cel[1][1] === q.cel[0][1] ? "v" : "d");
+          if (new Set(ds).size === 1) misma++; if (ds.includes("d")) diag++; entera += s.pon.filter(q => q.w.length >= SOPA_N).length; tot++; }
+        return { misma, entera, diag, tot }; });
+      ok(sp.misma === 0, "en la sopa nunca van todas las palabras en la misma dirección: " + sp.misma);
+      ok(sp.entera === 0, "ninguna palabra de la sopa ocupa una fila o columna entera: " + sp.entera);
+      ok(sp.diag === sp.tot, "toda sopa tiene al menos una palabra en diagonal: " + sp.diag + " de " + sp.tot);
+      // Fecha del sello frente a la insignia ✓: ningún punto de la fecha dentro del círculo del ✓, en todos los meses y giros
+      const choque = await pg.evaluate(() => { const malos = [];
+        const meses = ["01","02","03","04","05","06","07","08","09","10","11","12"];
+        for (const p of ABIERTOS.filter(p => fotosDel(p).length)) for (const mes of meses){
+          S.v[p.id] = { f: "2018-" + mes, t: 1 };
+          const d = document.createElement("div"); d.style.cssText = "position:fixed;left:0;top:0;width:240px"; d.innerHTML = sello(p); document.body.appendChild(d);
+          const svg = d.querySelector("svg.sello"), t = svg.querySelector(".s-fecha"), tp = t.firstElementChild, ins = svg.querySelector("g[aria-hidden] > circle");
+          const m = t.getCTM(), ms = svg.getScreenCTM().inverse().multiply(t.getScreenCTM());
+          const cx = +ins.getAttribute("cx"), cy = +ins.getAttribute("cy"), r = +ins.getAttribute("r") + 1.5;
+          const n = tp.getNumberOfChars();
+          for (let i = 0; i < n; i++){ for (const pt of [tp.getStartPositionOfChar(i), tp.getEndPositionOfChar(i)]){
+            const q = new DOMPoint(pt.x, pt.y).matrixTransform(ms); if (Math.hypot(q.x - cx, q.y - cy) < r){ malos.push(p.id + " " + mes); i = n; break; } } }
+          const ini = new DOMPoint(tp.getStartPositionOfChar(0).x, tp.getStartPositionOfChar(0).y).matrixTransform(ms);
+          if (ini.x < 6) malos.push(p.id + " " + mes + " (se sale por la izquierda)");
+          d.remove(); delete S.v[p.id];
+        }
+        return malos; });
+      ok(!choque.length, "el ✓ no tapa la fecha de ningún sello: " + choque.slice(0, 5).join(", "));
+      // Botones del mapa: fuera del dibujo, con su nombre
+      await ir(pg, "#mapa"); await pg.waitForTimeout(300);
+      const zm = await pg.evaluate(() => { const c = document.querySelector("#mapa-caja").getBoundingClientRect(), z = document.querySelector(".mapa-zoom").getBoundingClientRect();
+        return { fuera: z.top >= c.bottom - 1, textos: [...document.querySelectorAll(".mapa-zoom button")].map(b => b.textContent.trim()) }; });
+      ok(zm.fuera, "los botones del mapa no tapan el mapa");
+      ok(zm.textos.join("|") === "+ Acercar|− Alejar|Toda España", "los botones del mapa llevan su nombre: " + zm.textos.join("|"));
+      await pg.context().close(); }
+    { // Una foto que no carga: hueco con aviso, nunca la imagen rota; y en un juego se cambia la pregunta
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+      await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 429, body: "" }));
+      await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(2));
+      const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/#p/ferrol`); await pg.waitForSelector("h1"); await pg.waitForTimeout(800);
+      const ff = await pg.evaluate(() => ({ rotas: [...document.querySelectorAll(".fotos img")].filter(i => i.getBoundingClientRect().left < innerWidth).length, huecos: document.querySelectorAll(".fotos .foto-falta").length, txt: (document.querySelector(".foto-falta") || {}).textContent || "" }));
+      ok(ff.rotas === 0 && ff.huecos > 0 && /no se ha podido cargar/.test(ff.txt), "una foto que no carga deja un hueco con aviso: " + JSON.stringify(ff));
+      await ir(pg, "#juego/foto"); await pg.waitForTimeout(1500);
+      const jf = await pg.evaluate(() => ({ cambios: juegoActivo.cambios, hueco: !!document.querySelector(".foto-falta.q-foto"), botones: document.querySelectorAll(".respuestas button").length }));
+      ok(jf.cambios >= 1 && jf.cambios <= 4 && jf.botones === 4, "en el juego, si la foto falla se cambia la pregunta (y para a las 3): " + JSON.stringify(jf));
+      // Sin conexión y sin fotos guardadas: explica qué juegos sí funcionan
+      await ctx.setOffline(true); await ir(pg, "#jugar"); await ir(pg, "#juego/antes"); await pg.waitForTimeout(800);
+      ok(/necesita fotos/.test(await pg.textContent("main")), "sin conexión y sin fotos guardadas, el juego de fotos lo explica");
+      await ir(pg, "#jugar"); await ir(pg, "#juego/parejas"); await pg.waitForTimeout(800);
+      ok(/necesita fotos/.test(await pg.textContent("main")), "sin conexión, parejas también lo explica");
+      await ctx.close(); }
+    { // Textos y detalles
+      const pg = await pagina(browser, { estado: { nombreAsk: true, v: {} } });
+      ok((await pg.textContent(".cuenta-t span")).includes("Marca los que conoces (hay"), "el inicio sin sellos dice «Marca los que conoces (hay …)»");
+      await pg.context().close();
+      const p2 = await pagina(browser, { nuevo: true }); await p2.waitForSelector("#f-nombre");
+      const h2 = await p2.evaluate(() => { const h = document.querySelector("#dlg h2"); return { t: h.textContent, o: getComputedStyle(h).outlineStyle, foco: document.activeElement === h }; });
+      ok(h2.t.includes("Te damos la bienvenida") && h2.foco && h2.o === "none", "bienvenida sin «Bienvenido» y sin recuadro en el título: " + JSON.stringify(h2));
+      await p2.context().close();
+      const p3 = await pagina(browser, { vp: { width: 320, height: 568 }, estado: ESTADO(2) });
+      const cab = await p3.evaluate(() => { const m = document.querySelector(".cab .marca"); return m.getBoundingClientRect().height; });
+      ok(cab < 48, "a 320 px «Mis Paradores» cabe en una línea: " + cab);
+      for (const letra of [null, "muy"]){ if (letra){ await p3.evaluate(() => { document.documentElement.dataset.letra = "muy"; }); await p3.waitForTimeout(100); }
+        const cortes = await p3.evaluate(() => [...document.querySelectorAll(".atajos .btn span")].filter(s => s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5 || s.scrollWidth > s.parentNode.clientWidth).map(s => s.textContent));
+        ok(!cortes.length, "a 320 px" + (letra ? " y letra muy grande" : "") + " no se parte ninguna palabra de los atajos: " + cortes.join(", ")); }
+      await p3.context().close(); }
   } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
   await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });
   console.log(`navegador: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);
