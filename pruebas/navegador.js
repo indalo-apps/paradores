@@ -483,6 +483,21 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await pg.click("#poner"); await pg.waitForTimeout(200); await pg.click("#editar"); await pg.selectOption("#fv-a", "2019"); await pg.click('button[type="submit"]'); await pg.waitForTimeout(200);
       ok((await pg.evaluate(() => S.v.cuenca.f)) === "2019" && (await pg.textContent("#editar")).includes("Cambiar lo apuntado"), "luego se puede apuntar la fecha");
       await pg.context().close(); }
+    { // 13. Versión 1.20: la foto del sello nunca se sale del anillo (animación, ficha, inicio, pasaporte, Mis viajes)
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
+      const JPG = Buffer.from(execFileSync("python3", ["-c", "import io,sys;from PIL import Image;b=io.BytesIO();Image.new('RGB',(330,248),(70,130,180)).save(b,'JPEG');sys.stdout.buffer.write(b.getvalue())"]));
+      await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/jpeg" }, body: JPG }));
+      await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(3));
+      const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/#p/cuenca`); await pg.waitForSelector("h1"); await pg.waitForTimeout(500);
+      const medir = sel => pg.evaluate(sel => [...document.querySelectorAll(sel + " .sello-w")].filter(w => w.querySelector("img.foto-sello") && !w.classList.contains("sin-img")).map(w => {
+        const s = w.querySelector("svg").getBoundingClientRect(), f = w.querySelector("img").getBoundingClientRect(), c = w.getBoundingClientRect();
+        return { prop: f.width / s.width, dx: Math.abs((f.left + f.width / 2) - (s.left + s.width / 2)), dy: Math.abs((f.top + f.height / 2) - (s.top + s.height / 2)), ancho: c.width / s.width };
+      }), sel);
+      const malos = L => L.filter(x => x.prop > .72 || x.dx > 1.5 || x.dy > 1.5 || x.ancho > 1.02);
+      await pg.click("#poner"); await pg.waitForTimeout(300);
+      for (const [n, sel] of [["la animación", ".estampa"], ["la ficha", "#caja-visita"]]){ const L = await medir(sel); ok(L.length && !malos(L).length, `la foto no se sale del sello en ${n}: ` + JSON.stringify(malos(L)[0] || L.length)); }
+      for (const [h, n] of [["#inicio", "el inicio"], ["#pasaporte", "el pasaporte"], ["#viajes", "Mis viajes"]]){ await ir(pg, h); await pg.waitForTimeout(400); const L = await medir("main"); ok(L.length && !malos(L).length, `la foto no se sale del sello en ${n}: ` + JSON.stringify(malos(L)[0] || L.length)); }
+      await ctx.close(); }
     // 11. Versión 1.18: sopa más difícil, el ✓ no tapa la fecha, botones del mapa fuera, fotos que no cargan y juegos sin conexión
     { const pg = await pagina(browser, { estado: ESTADO(6) });
       const sp = await pg.evaluate(() => { let misma = 0, entera = 0, diag = 0, tot = 0;
