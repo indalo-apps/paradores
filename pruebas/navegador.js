@@ -49,7 +49,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       const pantallas = [["#inicio", "inicio"], ["#pasaporte", "pasaporte"], ["#mapa", "mapa"], ["#jugar", "jugar"], ["#p/ferrol", "ficha"], ["#juego/foto", "juego de fotos"], ["#viajes", "mis viajes"], ["#medallas", "medallas"], ["#cifras", "cifras"], ["#juego/detalle", "un detalle"], ["#juego/antes", "qué era antes"], ["#juego/parejas", "parejas"], ["#juego/sopa", "sopa de letras"], ["#juego/recuerdos", "te acuerdas"], ["#p/gredos", "ficha con sello"]];
       for (const [h, nombre] of [...pantallas, ["ajustes", "ajustes"], ["form", "formulario del sello"]]) {
         if (h === "ajustes"){ await ir(pg, "#inicio"); await pg.click("#abrir-ajustes"); }
-        else if (h === "form"){ await pg.keyboard.press("Escape"); await ir(pg, "#p/cuenca"); await pg.click("#poner"); }
+        else if (h === "form"){ await pg.keyboard.press("Escape"); await ir(pg, "#p/cuenca"); await pg.click("#poner"); await pg.waitForFunction(() => !document.querySelector(".estampa"), null, { timeout: 4000 }); await pg.click("#editar"); }
         else await ir(pg, h);
         await pg.waitForTimeout(200);
         const r = await pg.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] })).violations.map(v => v.id + " (" + v.nodes.length + "): " + v.nodes[0].target.join(" ")));
@@ -85,7 +85,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
         return { borde: col(getComputedStyle(e).borderTopColor), fondo: fondo(e.parentElement) }; }, sel);
       const lista = [["#inicio", ".acciones-inicio .btn-2"], ["#pasaporte", ".filtros button"], ["#pasaporte", ".buscar"], ["#mapa", ".mapa-zoom button"], ["#jugar", ".juego-card"], ["#juego/foto", ".respuestas button"]];
       for (const [h, sel] of lista){ await ir(pg, h); const m = await medir(sel); ok(m && cr(m.borde, m.fondo) >= 3, `borde de ${sel} [${tema}]: ${m ? cr(m.borde, m.fondo).toFixed(2) : "no está"}:1`); }
-      await ir(pg, "#p/cuenca"); await pg.click("#poner"); const m = await medir(".campo input"); ok(m && cr(m.borde, m.fondo) >= 3, `borde de los campos [${tema}]: ${m ? cr(m.borde, m.fondo).toFixed(2) : "no está"}:1`);
+      await ir(pg, "#p/cuenca"); await pg.click("#poner"); await pg.click("#editar"); const m = await medir(".campo input"); ok(m && cr(m.borde, m.fondo) >= 3, `borde de los campos [${tema}]: ${m ? cr(m.borde, m.fondo).toFixed(2) : "no está"}:1`);
       await pg.keyboard.press("Escape"); await pg.click("#abrir-ajustes"); const o = await medir(".opciones button"); ok(o && cr(o.borde, o.fondo) >= 3, `borde de los botones de Ajustes [${tema}]: ${o ? cr(o.borde, o.fondo).toFixed(2) : "no está"}:1`);
       await pg.context().close();
     }
@@ -297,7 +297,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
       await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }));
       const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/#p/cuenca`); await pg.waitForSelector("h1");
-      await pg.click("#poner"); await pg.click('button[type="submit"]'); await pg.waitForTimeout(200);
+      await pg.click("#poner"); await pg.waitForTimeout(200);
       ok((await pg.textContent(".estampa p")) === "¡Tu primer sello!", "la animación dice «¡Tu primer sello!»: " + await pg.textContent(".estampa p"));
       const anim = await pg.$eval(".estampa svg", e => getComputedStyle(e).animationName); ok(anim === "none", "con «reducir movimiento» no hay animación: " + anim);
       await ctx.close(); }
@@ -328,7 +328,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await p2.click('.sello-btn[data-marca="gijon"]'); await p2.waitForTimeout(200); ok((await aviso(p2)).includes("Nueva medalla"), "y otra vez si se vuelve a completar");
       await p2.context().close();
       // desde la ficha (con la animación) también
-      const p3 = await pagina(browser, { estado: e2 }); await ir(p3, "#p/gijon"); await p3.click("#poner"); await p3.click('button[type="submit"]'); await p3.waitForTimeout(200);
+      const p3 = await pagina(browser, { estado: e2 }); await ir(p3, "#p/gijon"); await p3.click("#poner"); await p3.waitForTimeout(200);
       ok((await p3.textContent(".estampa")).includes("Nueva medalla: Edificios singulares"), "la animación del sello muestra la medalla nueva");
       await p3.context().close(); }
 
@@ -466,6 +466,23 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       ok(aj.includes("Carlos Moreno Otto") && aj.includes("Adela Moreno Vega") && (await pg.$eval('meta[name="author"]', e => e.content)).includes("Adela Moreno Vega"), "Ajustes y la meta de autor nombran a Carlos Moreno Otto y a Adela Moreno Vega");
       await pg.context().close(); }
 
+    { // 12. Versión 1.19: «Mi sello» arriba en la ficha; «He estado aquí» sella al momento, sin ventana, con «Deshacer»
+      const pg = await pagina(browser, { estado: ESTADO(2) }); await ir(pg, "#p/cuenca");
+      const orden = await pg.evaluate(() => { const c = document.querySelector("#caja-visita"), f = document.querySelector("#fotos");
+        return { antesFotos: !!(c && f && (c.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING)), texto: c.textContent.replace(/\s+/g, " ").trim() }; });
+      ok(orden.antesFotos, "«Mi sello» va arriba, antes de las fotos");
+      ok(orden.texto === "Mi sello ⭐ He estado aquí", "«Mi sello» sin la frase: " + orden.texto);
+      await pg.click("#poner"); await pg.waitForTimeout(250);
+      ok(!(await pg.$("#dlg")), "al pulsar «He estado aquí» no se abre ninguna ventana");
+      ok(await pg.evaluate(() => !!S.v.cuenca && JSON.parse(localStorage.getItem("paradores-v1")).v.cuenca), "el sello queda puesto y guardado al momento");
+      ok(!!(await pg.$("#caja-visita svg.sello.puesto")) && (await pg.textContent("#editar")).includes("Apuntar cuándo y con quién"), "se ve el sello y la opción de apuntar cuándo y con quién");
+      ok(!!(await pg.$("#aviso-deshacer")), "sale el aviso con «Deshacer»");
+      await pg.click("#aviso-deshacer"); await pg.waitForTimeout(250);
+      ok(await pg.evaluate(() => !S.v.cuenca && !JSON.parse(localStorage.getItem("paradores-v1")).v.cuenca), "«Deshacer» quita el sello");
+      ok(!!(await pg.$("#poner")) && /Sello quitado/.test(await aviso(pg)), "tras deshacer vuelve el botón «He estado aquí»");
+      await pg.click("#poner"); await pg.waitForTimeout(200); await pg.click("#editar"); await pg.selectOption("#fv-a", "2019"); await pg.click('button[type="submit"]'); await pg.waitForTimeout(200);
+      ok((await pg.evaluate(() => S.v.cuenca.f)) === "2019" && (await pg.textContent("#editar")).includes("Cambiar lo apuntado"), "luego se puede apuntar la fecha");
+      await pg.context().close(); }
     // 11. Versión 1.18: sopa más difícil, el ✓ no tapa la fecha, botones del mapa fuera, fotos que no cargan y juegos sin conexión
     { const pg = await pagina(browser, { estado: ESTADO(6) });
       const sp = await pg.evaluate(() => { let misma = 0, entera = 0, diag = 0, tot = 0;

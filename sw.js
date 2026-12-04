@@ -3,7 +3,7 @@
 // Al subir una versión nueva, cambia el nombre de la caché y se borra la anterior.
 // Las fotos de los paradores (Wikimedia Commons) van en otra caché que no se borra al actualizar.
 // Solo se guardan las respuestas buenas (r.ok): un error de Wikimedia (429, 404…) no se queda guardado.
-const CACHE = "paradores-1.18";
+const CACHE = "paradores-1.19";
 const FOTOS = "paradores-fotos-2";
 const PRECACHE = ["./", "index.html", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-152.png", "icon-167.png", "icon-maskable-512.png", "favicon-32.png", "logo-paradores.svg"];
 self.addEventListener("install", e => {

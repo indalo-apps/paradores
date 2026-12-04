@@ -707,13 +707,13 @@ function pintarFicha(m, p){
   m.innerHTML = `<section class="pantalla">
     <h1 class="ficha-tit">${esc(titulo(p))}</h1>
     <p class="sub">${esc(p.prov)}${ccNom(p.ccaa) !== p.prov ? " · " + esc(ccNom(p.ccaa)) : ""}</p>
+    <div class="caja caja-sello" id="caja-visita"></div>
     ${fs.length ? `<div class="fotos" id="fotos" tabindex="0" role="group" aria-label="Fotos del parador">${fs.map((f, i) => `<figure><button type="button" class="foto-btn" data-i="${i}" aria-label="Ver la foto ${i + 1} de ${fs.length} a pantalla completa">${imgFoto(f, 960, f.pie ? f.pie : `Foto ${i + 1} de ${fs.length} del ${titulo(p)}`)}</button><figcaption>${credito(f)}</figcaption></figure>`).join("")}</div>
       ${fs.length > 1 ? `<div class="gal-nav"><button type="button" class="btn btn-2 btn-p" id="f-ant">${ico("atras")}Anterior</button><span id="f-cuenta" aria-live="polite">Foto 1 de ${fs.length}</span><button type="button" class="btn btn-2 btn-p" id="f-sig">Siguiente${ico("der")}</button></div>` : `<p class="ayuda" style="margin-top:6px">Toca la foto para verla grande.</p>`}`
       : `<div class="sin-foto"><div>${sello(p, {forzar: false})}<p>Todavía no hay fotos libres de este parador. Puedes ver las suyas en la web de Paradores.</p></div></div>`}
     <dl class="datos"><dt>Edificio</dt><dd>${esc(p.ed)}</dd>
       <dt>${p.abierto ? "Parador desde" : "Apertura"}</dt><dd>${p.abierto ? p.anio : "Aún no ha abierto"}</dd></dl>
     ${p.hist ? `<div class="caja historia"><h2>Su historia</h2><p>${esc(p.hist.t)}</p><p class="ayuda">Resumen de lo que cuenta Paradores de Turismo en <a href="${esc(p.hist.f)}" target="_blank" rel="noopener">su web oficial</a><span class="sr-only"> (se abre fuera de la app)</span>.</p></div>` : ""}
-    <div class="caja" id="caja-visita"></div>
     <div class="caja"><h2>Mis fotos</h2><div id="mis-fotos" class="mis-fotos"></div>
       <label class="btn btn-2 btn-ancho" for="subir-fotos">${ico("foto")}Añadir fotos mías</label>
       <input id="subir-fotos" type="file" accept="image/*" multiple class="sr-only">
@@ -760,9 +760,9 @@ function cajaVisita(p){
   const c = $("#caja-visita"), v = S.v[p.id];
   if (!p.abierto && !v){ c.innerHTML = `<h2>Mi sello</h2><p>Este parador todavía no ha abierto. Cuando abra, podrás poner aquí tu sello.</p>`; return; }
   if (!v){
-    c.innerHTML = `<h2>Mi sello</h2><p>¿Has estado aquí? Pon tu sello y apunta cuándo fuiste y con quién.</p>
+    c.innerHTML = `<h2>Mi sello</h2>
       <button type="button" class="btn btn-1 btn-ancho" id="poner">⭐ He estado aquí</button>`;
-    $("#poner").onclick = () => formVisita(p);
+    $("#poner").onclick = () => sellarFicha(p);
     return;
   }
   c.innerHTML = `<h2>Mi sello</h2><div class="visita">${sello(p)}<div>
@@ -770,9 +770,20 @@ function cajaVisita(p){
       ${v.con ? `<p>Con ${esc(v.con)}</p>` : ""}</div></div>
     ${v.nota ? `<p class="nota">«${esc(v.nota)}»</p>` : ""}
     ${v.rin ? `<p><b>Mi rincón favorito:</b> ${esc(v.rin)}</p>` : ""}${v.plato ? `<p><b>Lo mejor que comí:</b> ${esc(v.plato)}</p>` : ""}
-    <div class="acciones"><button type="button" class="btn btn-2" id="editar">Cambiar lo apuntado</button><button type="button" class="btn btn-2" id="top5">${ico("trofeo")}${etiquetaTop(p)}</button></div>`;
+    <div class="acciones"><button type="button" class="btn btn-2" id="editar">${v.f || v.con || v.nota || v.rin || v.plato ? "Cambiar lo apuntado" : "Apuntar cuándo y con quién"}</button><button type="button" class="btn btn-2" id="top5">${ico("trofeo")}${etiquetaTop(p)}</button></div>`;
   $("#editar").onclick = () => formVisita(p);
   $("#top5").onclick = () => ventanaTop(p);
+}
+// Desde la ficha, «He estado aquí» pone el sello al momento (sin ventana). La fecha y lo demás se apuntan después, si se quiere.
+function sellarFicha(p){
+  if (S.v[p.id]) return;
+  const antes = medallasAhora();
+  S.v[p.id] = {f: "", con: "", nota: "", rin: "", plato: "", t: Date.now()};
+  guardar(); render();
+  estampar(p, nuevasMedallas(antes), () => {
+    delete S.v[p.id]; guardar(); if (ruta() === "#p/" + p.id) render();
+    aviso(`Sello quitado de ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.`);
+  });
 }
 function formVisita(p){
   const v = S.v[p.id] || {}, [a, mm] = (v.f || "").split("-");
@@ -806,15 +817,16 @@ function formVisita(p){
   if (q) q.onclick = () => {
     ventana(`<h2>¿Quitar el sello?</h2><p>Se borrará lo apuntado del ${esc(titulo(p))} (fecha, con quién y recuerdos). Tus fotos no se borran.</p>
       <div class="acciones"><button type="button" class="btn btn-1" id="si-quitar">Sí, quitar el sello</button><button type="button" class="btn btn-2" data-cierra>No, dejarlo</button></div>`, "Quitar el sello");
-    $("#si-quitar").onclick = () => { delete S.v[p.id]; guardar(); cerrarVentana(); cajaVisita(p); aviso("Sello quitado."); };
+    $("#si-quitar").onclick = () => { const viejo = S.v[p.id]; delete S.v[p.id]; guardar(); cerrarVentana(); render();
+      aviso("Sello quitado.", () => { S.v[p.id] = viejo; guardar(); if (ruta() === "#p/" + p.id) render(); aviso(`Sello recuperado en ${p.nom}.`); }); };
   };
 }
-function estampar(p, nuevas = []){
+function estampar(p, nuevas = [], deshacer){
   const n = nVisitados(), reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frase = n >= TOTAL ? "¡Los tienes todos!" : n === 1 ? "¡Tu primer sello!" : n % 10 === 0 ? `¡Ya son ${n} paradores!` : `Llevas ${n} de ${TOTAL}`;
   const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = `<div class="est-c">${sello(p)}<p>${esc(frase)}</p>${nuevas.length ? `<p class="est-med">🏅 Nueva medalla: ${esc(nuevas.join(" y "))}</p>` : ""}</div>`; d.setAttribute("aria-hidden", "true");
   document.body.appendChild(d);
-  aviso(`¡Sello puesto! Ya llevas ${n} de ${TOTAL}.` + (nuevas.length ? ` 🏅 Nueva medalla: ${nuevas.join(" y ")}.` : ""));
+  aviso(`¡Sello puesto! Ya llevas ${n} de ${TOTAL}.` + (nuevas.length ? ` 🏅 Nueva medalla: ${nuevas.join(" y ")}.` : ""), deshacer);
   if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
   setTimeout(() => d.remove(), (reducido ? 1300 : 1900) + (nuevas.length ? 900 : 0));
 }
