@@ -498,6 +498,27 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       for (const [n, sel] of [["la animación", ".estampa"], ["la ficha", "#caja-visita"]]){ const L = await medir(sel); ok(L.length && !malos(L).length, `la foto no se sale del sello en ${n}: ` + JSON.stringify(malos(L)[0] || L.length)); }
       for (const [h, n] of [["#inicio", "el inicio"], ["#pasaporte", "el pasaporte"], ["#viajes", "Mis viajes"]]){ await ir(pg, h); await pg.waitForTimeout(400); const L = await medir("main"); ok(L.length && !malos(L).length, `la foto no se sale del sello en ${n}: ` + JSON.stringify(malos(L)[0] || L.length)); }
       await ctx.close(); }
+    { // 14. Versión 1.21: el sello nunca queda vacío mientras carga la foto; la ficha y la animación usan la foto ya cargada; botón «Quitar el sello»
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
+      await ctx.route("https://upload.wikimedia.org/**", async r => { if (/\/330px-/.test(r.request().url())) return; r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }); });
+      await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(2));
+      const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/#pasaporte`, { waitUntil: "domcontentloaded" }); await pg.waitForSelector("h1"); await pg.waitForTimeout(400);
+      ok(await pg.$eval('.sello-btn[data-id="ferrol"] .ic-tipo', e => getComputedStyle(e).display !== "none"), "mientras la foto del sello no llega, se ve el dibujo (el sello no queda vacío)");
+      await ir(pg, "#p/cuenca"); await pg.click("#poner"); await pg.waitForTimeout(400);
+      const src = await pg.evaluate(() => [".estampa", "#caja-visita"].map(s => (document.querySelector(s + " .foto-sello") || {}).src || ""));
+      ok(src.every(u => /\/960px-/.test(u)), "la ficha y la animación usan la foto grande, la que ya se ve en la ficha: " + src.map(u => u.split("/").pop()).join(", "));
+      ok(await pg.$eval("#caja-visita .sello-w", e => e.classList.contains("con-img")), "con la foto cargada, el sello de la ficha se rellena con ella");
+      await pg.waitForFunction(() => !document.querySelector(".estampa"), null, { timeout: 4000 });
+      ok((await pg.textContent("#quitar-sello")).includes("Quitar el sello"), "en «Mi sello» hay un botón para quitar el sello");
+      await pg.click("#quitar-sello"); await pg.waitForTimeout(250);
+      ok(!(await pg.$("#dlg")) && await pg.evaluate(() => !S.v.cuenca) && !!(await pg.$("#poner")), "sin nada apuntado, quita el sello sin preguntar");
+      await pg.click("#aviso-deshacer"); await pg.waitForTimeout(250);
+      ok(await pg.evaluate(() => !!S.v.cuenca) && !!(await pg.$("#quitar-sello")), "«Deshacer» vuelve a poner el sello");
+      await ir(pg, "#p/ferrol"); await pg.click("#quitar-sello"); await pg.waitForTimeout(200);
+      ok(!!(await pg.$("#si-quitar")), "con cosas apuntadas, antes de quitar pregunta");
+      await pg.click("#si-quitar"); await pg.waitForTimeout(200); await pg.click("#aviso-deshacer"); await pg.waitForTimeout(200);
+      ok(await pg.evaluate(() => S.v.ferrol && S.v.ferrol.nota === "Una nota"), "«Deshacer» recupera también lo apuntado");
+      await ctx.close(); }
     // 11. Versión 1.18: sopa más difícil, el ✓ no tapa la fecha, botones del mapa fuera, fotos que no cargan y juegos sin conexión
     { const pg = await pagina(browser, { estado: ESTADO(6) });
       const sp = await pg.evaluate(() => { let misma = 0, entera = 0, diag = 0, tot = 0;

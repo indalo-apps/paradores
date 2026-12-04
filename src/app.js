@@ -165,7 +165,7 @@ function sello(p, opts = {}){
     </g>${insignia}</svg>`;
   if (!ft) return svg;
   // La foto va debajo del anillo, del nombre y de la insignia ✓; si no carga, se ve el dibujo de siempre
-  return `<span class="sello-w"><img class="foto-sello" alt="" src="${fotoUrl(ft, 330)}" crossorigin="anonymous" decoding="async" onerror="if(this.src.indexOf('/500px-')<0){this.src=this.src.replace(/\\/\\d+px-/,'/500px-')}else{this.parentNode.classList.add('sin-img')}">${svg}</span>`;
+  return `<span class="sello-w"><img class="foto-sello" alt="" src="${fotoUrl(ft, opts.w || 330)}" crossorigin="anonymous" decoding="async" onload="this.parentNode.classList.add('con-img')" onerror="if(this.src.indexOf('/500px-')<0){this.src=this.src.replace(/\\/\\d+px-/,'/500px-')}else{this.parentNode.classList.add('sin-img')}">${svg}</span>`;
 }
 // En el pasaporte, «marcando» = un toque pone o quita el sello (sin abrir la ficha)
 function selloBoton(p, desde, marcando){
@@ -765,13 +765,15 @@ function cajaVisita(p){
     $("#poner").onclick = () => sellarFicha(p);
     return;
   }
-  c.innerHTML = `<h2>Mi sello</h2><div class="visita">${sello(p)}<div>
+  c.innerHTML = `<h2>Mi sello</h2><div class="visita">${sello(p, {w: 960})}<div>
       <p><b>${v.f ? "Fui en " + esc(fechaTexto(v.f)) : "✓ He estado aquí"}</b></p>
       ${v.con ? `<p>Con ${esc(v.con)}</p>` : ""}</div></div>
     ${v.nota ? `<p class="nota">«${esc(v.nota)}»</p>` : ""}
     ${v.rin ? `<p><b>Mi rincón favorito:</b> ${esc(v.rin)}</p>` : ""}${v.plato ? `<p><b>Lo mejor que comí:</b> ${esc(v.plato)}</p>` : ""}
-    <div class="acciones"><button type="button" class="btn btn-2" id="editar">${v.f || v.con || v.nota || v.rin || v.plato ? "Cambiar lo apuntado" : "Apuntar cuándo y con quién"}</button><button type="button" class="btn btn-2" id="top5">${ico("trofeo")}${etiquetaTop(p)}</button></div>`;
+    <div class="acciones"><button type="button" class="btn btn-2" id="editar">${v.f || v.con || v.nota || v.rin || v.plato ? "Cambiar lo apuntado" : "Apuntar cuándo y con quién"}</button><button type="button" class="btn btn-2" id="top5">${ico("trofeo")}${etiquetaTop(p)}</button>
+      <button type="button" class="btn btn-3" id="quitar-sello">↩ Quitar el sello</button></div>`;
   $("#editar").onclick = () => formVisita(p);
+  $("#quitar-sello").onclick = () => quitarSelloFicha(p);
   $("#top5").onclick = () => ventanaTop(p);
 }
 // Desde la ficha, «He estado aquí» pone el sello al momento (sin ventana). La fecha y lo demás se apuntan después, si se quiere.
@@ -784,6 +786,15 @@ function sellarFicha(p){
     delete S.v[p.id]; guardar(); if (ruta() === "#p/" + p.id) render();
     aviso(`Sello quitado de ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.`);
   });
+}
+function quitarSelloFicha(p){
+  const viejo = S.v[p.id]; if (!viejo) return;
+  const quitar = () => { delete S.v[p.id]; guardar(); cerrarVentana(true); render();
+    aviso(`Sello quitado de ${p.nom}. Llevas ${nVisitados()} de ${TOTAL}.`, () => { S.v[p.id] = viejo; guardar(); if (ruta() === "#p/" + p.id) render(); aviso(`Sello recuperado en ${p.nom}.`); }); };
+  if (!(viejo.f || viejo.con || viejo.nota || viejo.rin || viejo.plato)) return quitar();
+  ventana(`<h2>¿Quitar el sello?</h2><p>Se borrará lo apuntado del ${esc(titulo(p))} (fecha, con quién y recuerdos). Tus fotos no se borran.</p>
+    <div class="acciones"><button type="button" class="btn btn-1" id="si-quitar">Sí, quitar el sello</button><button type="button" class="btn btn-2" data-cierra>No, dejarlo</button></div>`, "Quitar el sello");
+  $("#si-quitar").onclick = quitar;
 }
 function formVisita(p){
   const v = S.v[p.id] || {}, [a, mm] = (v.f || "").split("-");
@@ -824,7 +835,7 @@ function formVisita(p){
 function estampar(p, nuevas = [], deshacer){
   const n = nVisitados(), reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frase = n >= TOTAL ? "¡Los tienes todos!" : n === 1 ? "¡Tu primer sello!" : n % 10 === 0 ? `¡Ya son ${n} paradores!` : `Llevas ${n} de ${TOTAL}`;
-  const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = `<div class="est-c">${sello(p)}<p>${esc(frase)}</p>${nuevas.length ? `<p class="est-med">🏅 Nueva medalla: ${esc(nuevas.join(" y "))}</p>` : ""}</div>`; d.setAttribute("aria-hidden", "true");
+  const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = `<div class="est-c">${sello(p, {w: 960})}<p>${esc(frase)}</p>${nuevas.length ? `<p class="est-med">🏅 Nueva medalla: ${esc(nuevas.join(" y "))}</p>` : ""}</div>`; d.setAttribute("aria-hidden", "true");
   document.body.appendChild(d);
   aviso(`¡Sello puesto! Ya llevas ${n} de ${TOTAL}.` + (nuevas.length ? ` 🏅 Nueva medalla: ${nuevas.join(" y ")}.` : ""), deshacer);
   if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
