@@ -1,3 +1,245 @@
+const VERSION = "2.0";
+const NOVEDADES = [["2.0",["📷 Las fotos de los paradores ya están dentro de la app: se ven más rápido, y funcionan aunque la web de donde venían falle o cambie. En Ajustes puedes bajarlas todas para verlas sin conexión (unos 25 MB).","🛟 Tus sellos están más protegidos: la app pide al iPhone que no borre sus datos y, al guardar la copia, se abre directamente el menú de compartir (Archivos, iCloud…). Si en algún momento cambia la forma de guardar, tus sellos se adaptan solos.","🗺️ En el mapa, los paradores que están muy juntos se agrupan en un círculo con su número: tócalo y se acerca. Tu próximo parador sale como un rombo dorado.","📖 El pasaporte tiene portada y las comunidades se dividen en páginas. Los sellos grandes tienen un entintado irregular, como de sello de verdad.","✨ Al abrir un parador o volver atrás hay una transición suave (no si tienes «Reducir movimiento»). La app abre más rápido y se actualiza sola en segundo plano."]],["1.21",["🖼️ El sello se rellena enseguida con la foto del parador (usa la misma foto que ya ves en la ficha). Mientras la foto carga, el sello muestra el dibujo del edificio en vez de quedarse vacío.","↩ En «Mi sello» hay un botón «Quitar el sello» por si lo pusiste sin querer. Y al quitarlo, el aviso trae «Deshacer» para volver a ponerlo."]],["1.20",["🖼️ Arreglado: al poner un sello, la foto del parador se salía del sello en la animación. Ahora queda dentro del círculo."]],["1.19",["⭐ En cada parador, «Mi sello» está ahora arriba, nada más abrirlo. Al pulsar «He estado aquí» el sello se pone al momento, sin ventanas; si fue sin querer, toca «Deshacer» en el aviso. La fecha, con quién fuiste y tus recuerdos se apuntan después, si quieres, con «Apuntar cuándo y con quién»."]],["1.18",["🔤 Sopa de letras más entretenida: nombres más cortos, repartidos en horizontal, en vertical y siempre alguno en diagonal.","✅ La marca ✓ de los sellos ya no tapa la fecha.","🗺️ Los botones del mapa («Acercar», «Alejar», «Toda España») van ahora debajo, con su nombre, y ya no tapan ningún parador. En modo oscuro, los nombres de mares y países se leen mejor.","📷 Si una foto no puede cargar (por ejemplo, sin internet), sale un aviso en su lugar. Los juegos de fotos cambian esa pregunta por otra y, sin conexión, usan las fotos que ya están guardadas en el iPhone.","✨ Pequeños retoques: la bienvenida, el texto del inicio, los botones «Viajes», «Medallas» y «Cifras» y las barras de «Paradores por año»."]],["1.17",["✍️ En Ajustes, «Acerca de», la app ya nombra también a Adela Moreno Vega como autora."]],["1.16",["👋 Al abrir la app por primera vez, te pregunta cómo te llamas para saludarte y poner tu nombre en la tarjeta del pasaporte. Si no quieres, pulsa «Ahora no»; puedes cambiarlo cuando quieras en Ajustes."]],["1.15",["🗺️ Mapa nuevo, más bonito: papel antiguo con olas en el mar, rosa de los vientos y los países de alrededor (Portugal, Francia, Andorra, Marruecos y Argelia). Al acercar el mapa, cada parador lleva el dibujo de su edificio (castillo, convento, palacio…), el mismo de su sello; con sello va en granate y con una marca verde ✓."]],["1.14",["🔤 Nuevo juego: «Sopa de letras». Busca seis nombres de paradores entre las letras: toca la primera y la última letra de cada palabra. Hay una pista si te atascas, y no hay reloj."]],["1.13",["🏅 Nuevo: «Mis medallas». Cada vez que completas una colección (los castillos, Galicia, las islas…) o llegas a una meta (10, 25, 50 paradores) ganas una medalla.","📊 Nuevo: «Mis cifras», con tus comunidades y provincias, el parador más antiguo y el más al norte y al sur, y tu año con más viajes. Puedes crear una tarjeta para enseñarla por WhatsApp.","🏆 En cada parador con sello, apunta tu rincón favorito y lo mejor que comiste, y ponlo en tu top 5. Tus cinco favoritos salen en «Mis viajes».","📅 En los paradores que aún no conoces, «Es mi próximo parador»: sale en el inicio con los días que faltan y un enlace para reservar en la web de Paradores.","🎮 Dos juegos nuevos: «Un detalle» (adivina el parador por un trozo de la foto) y «¿Qué era antes?» (castillo, convento, palacio…)."]],["1.12",["🖼️ Arreglado: en «Mi sello» de la ficha, la foto salía estirada; ahora sale redonda."]],["1.11",["🖼️ Al poner el sello a un parador, el círculo del sello se llena con la foto de ese parador (en el pasaporte, el inicio, el mapa y «Mis viajes»). Si la foto no carga, se ve el dibujo de siempre."]],["1.10",["🇵🇹 Portugal ya no sale como si fuera una comunidad: va al final de las listas, como «Portugal (otro país)»."]],["1.9",["🔤 Las comunidades del mapa y del pasaporte salen ahora por orden alfabético (Andalucía, Aragón, Asturias, Baleares…), con el nombre corto: Madrid, Murcia, Valencia.","🔤 Dentro de cada comunidad, los paradores también salen por orden alfabético de nombre, y no por provincias."]],["1.8",["↩️ Nuevo botón «Deshacer» al poner o quitar un sello: si te equivocas de toque, lo dejas como estaba, con su fecha y recuerdos.","💾 Copia de seguridad más fácil: el botón ahora es «Guardar mis recuerdos», sale directamente desde el inicio, y te explica paso a paso cómo guardarla en Archivos (iCloud Drive). Hasta que no se guarda de verdad, no cuenta como hecha."]],["1.7",["🗺️ En la ficha de cada parador, nuevo botón «Ver en Google Maps», junto a «Cómo llegar» (Mapas de Apple)."]],["1.6",["📖 «Su historia» ya está también en los paradores de Aragón (Bielsa, Alcañiz, Teruel y Sos del Rey Católico), Carmona, Casa da Ínsua y Lerma: 29 en total. Irán entrando más."]],["1.5",["📖 Nuevo apartado «Su historia» en la ficha de 22 paradores (por ahora): quién lo fundó, qué fue antes y qué se conserva, con el enlace a la web oficial de Paradores de donde sale. Irán entrando más.","🗓️ Corregido el año en que Santiago de Compostela (1954) y León (1986) pasaron a ser parador."]],["1.4",["⭐ «Marcar los que conozco»: en el pasaporte, un toque pone o quita el sello, sin abrir cada ficha. Lo que ya habías apuntado no se borra sin preguntarte.","🧭 Barra de abajo con Inicio, Pasaporte, Mapa y Jugar, siempre a mano.","📖 Pasaporte más claro: salto directo a cada comunidad, nombre de la comunidad fijo al deslizar, sellos con ✓ y filtros más grandes.","🗺️ Mapa con puntos más grandes, nombres al acercar y «Ver una zona» para ir a cada comunidad.","🖼️ Fichas con fotos más grandes: toca para verlas a pantalla completa y pasa de una a otra con «Anterior» y «Siguiente».","🧳 Nueva pantalla «Mis viajes», con tus paradores por fecha y recuerdos, que se puede imprimir o guardar en PDF.","🎉 El sello se estampa con una pequeña animación y un mensaje de ánimo; el inicio se ve más compacto."]],["1.3",["🏷️ Nuevo icono de la app con el emblema y el logotipo de Paradores."]],["1.2",["📷 Más fotos de Molina de Aragón y de Costa da Morte (Muxía)."]],["1.1",["🏷️ El logotipo de Paradores en la portada y en Ajustes.","💾 Tus sellos y fotos están más protegidos: la app pide al iPhone que no los borre y te recuerda hacer una copia de seguridad.","♻️ Recuperar una copia ya no puede estropear lo que tienes: se revisa antes y, si algo falla, no se cambia nada.","📷 Mejoras con las fotos: las que no se pueden guardar ya no estropean la galería, y las de los paradores no se quedan en blanco por un fallo de internet.","✉️ Contacto por correo en Ajustes, letra más grande en los créditos y bordes más claros en botones y campos."]],["1.0",["🎉 Primera versión: el pasaporte con un sello por parador, el mapa de España con todos los paradores y cuatro juegos.","📷 Fotos de cada parador (casi todas de Paradores de Turismo) y tus propias fotos en cada ficha.","💾 Copia de seguridad de tus sellos, recuerdos y fotos en Ajustes."]]];
+/* ===== Kit común de las apps de indalo-apps (copiado de la Tabla periódica) =====
+   Ayuda para instalar según el móvil, aviso para instalar y búsqueda de versión.
+   Uso: IK.init({nombre, clave, version, onBuscar, esInicio})                        */
+const IK = (function(){
+  const UA = navigator.userAgent;
+  const IS_IPAD = /iPad/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IS_IOS = /iPhone|iPad|iPod/.test(UA) || IS_IPAD;
+  const IS_ANDROID = /Android/.test(UA);
+  const IN_APP = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|GSA\//.test(UA);
+  const IOS_OTHER = IS_IOS && /CriOS|FxiOS|EdgiOS/.test(UA);
+  const EN_WEB = /\.github\.io$/.test(location.hostname) || location.hostname === "localhost";
+  let cfg = {nombre: document.title, clave: "app", version: "dev"};
+  let deferred = null;
+  const st = {
+    get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+    set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  };
+  // Versión de iOS: Safari 26 deja fija la del sistema en 18_x, así que se usa «Version/NN» cuando está
+  function iosVersion(){
+    const sv = UA.match(/Version\/(\d+)(?:\.(\d+))?.*Safari/);
+    if (sv && !IOS_OTHER) return [+sv[1], +(sv[2] || 0)];
+    const os = UA.match(/OS (\d+)_(\d+)/); return os ? [+os[1], +os[2]] : [0, 0];
+  }
+  function instalada(){ try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } }
+  const SHARE = '<svg class="ik-ic" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  const DOTS = '<svg class="ik-ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>';
+  const MENU3 = '<svg class="ik-ic" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h10"/></svg>';
+  const HDOTS = '<svg class="ik-ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>';
+  const PLUS = '<svg class="ik-ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+
+  function pasos(){
+    const n = cfg.nombre;
+    if (IN_APP) return tr(`<p>Has abierto el enlace dentro de otra app. Para instalarla, ábrela primero en el navegador:</p>
+      <ol class="ik-steps"><li>Toca el menú ${DOTS} o el botón ${SHARE} de esta pantalla.</li>
+      <li>Elige <b>«Abrir en ${IS_IOS ? "Safari" : "Chrome"}»</b> (o «Abrir en el navegador»).</li>
+      <li>Allí, vuelve a <b>Ajustes → Cómo añadirla a la pantalla de inicio</b>.</li></ol>`,
+      `<p>You opened the link inside another app. To install it, first open it in the browser:</p>
+      <ol class="ik-steps"><li>Tap the ${DOTS} menu or the ${SHARE} button on this screen.</li>
+      <li>Choose <b>“Open in ${IS_IOS ? "Safari" : "Chrome"}”</b> (or “Open in browser”).</li>
+      <li>There, go back to <b>Settings → How to add it to the Home Screen</b>.</li></ol>`);
+    if (IS_IOS){
+      const [maj, min] = iosVersion(), dev = IS_IPAD ? "iPad" : "iPhone";
+      const ver = maj ? tr(`<p class="ik-nota">Tu ${dev} tiene <b>iOS ${maj}${min ? "." + min : ""}</b>. Estos son los pasos para esa versión.</p>`,
+        `<p class="ik-nota">Your ${dev} has <b>iOS ${maj}${min ? "." + min : ""}</b>. These are the steps for that version.</p>`) : "";
+      const fin = tr(`<li>Si aparece <b>«Abrir como app web»</b>, déjalo activado y pulsa <span class="ik-kbd">Añadir</span> (arriba a la derecha).</li>
+        <li>Listo: el icono <b>${n}</b> aparecerá en tu pantalla de inicio. Ábrela siempre desde ahí.</li>`,
+        `<li>If you see <b>“Open as Web App”</b>, leave it on and tap <span class="ik-kbd">Add</span> (top right).</li>
+        <li>Done: the <b>${n}</b> icon will appear on your Home Screen. Always open it from there.</li>`);
+      const ADD = tr("«Añadir a pantalla de inicio»", "“Add to Home Screen”");
+      if (maj && (maj < 16 || (maj === 16 && min < 4)) && IOS_OTHER)
+        return ver + tr(`<p>En esta versión de iOS solo se puede instalar desde <b>Safari</b>:</p>`, `<p>On this iOS version it can only be installed from <b>Safari</b>:</p>`) +
+          `<ol class="ik-steps"><li>${tr("Copia el enlace y ábrelo en <b>Safari</b>.", "Copy the link and open it in <b>Safari</b>.")} <button class="ik-btn ik-ghost" data-ik="copiar">${tr("Copiar enlace", "Copy link")}</button></li>
+          <li>${tr(`Toca el botón <b>Compartir</b> ${SHARE} de la barra de abajo.`, `Tap the <b>Share</b> button ${SHARE} in the bottom bar.`)}</li>
+          <li>${tr("Elige", "Choose")} <b>${ADD}</b> ${PLUS}.</li>${fin}</ol>`;
+      if (IOS_OTHER)
+        return ver + `<p>${tr("Desde este navegador (o desde Safari):", "From this browser (or from Safari):")}</p>
+          <ol class="ik-steps"><li>${tr(`Toca el botón <b>Compartir</b> ${SHARE}, en la barra de direcciones (arriba a la derecha) o en el menú del navegador.`, `Tap the <b>Share</b> button ${SHARE}, in the address bar (top right) or in the browser menu.`)}</li>
+          <li>${tr("Elige", "Choose")} <b>${ADD}</b> ${PLUS}. ${tr("Si no está, toca <b>«Más»</b> o baja en la lista.", "If it isn't there, tap <b>“More”</b> or scroll down the list.")}</li>${fin}</ol>`;
+      if (maj >= 27 && !IS_IPAD)
+        return ver + `<ol class="ik-steps">
+          <li>${tr(`Toca el botón ${MENU3} de tres rayas que está a la izquierda, dentro de la barra de la dirección (abajo).`, `Tap the three-line button ${MENU3} on the left, inside the address bar (at the bottom).`)}</li>
+          <li>${tr(`Toca <b>«Compartir»</b> ${SHARE}.`, `Tap <b>“Share”</b> ${SHARE}.`)}</li>
+          <li>${tr("Toca <b>«Ver más»</b> si hace falta, baja en la lista y elige", "Tap <b>“View More”</b> if needed, scroll down and choose")} <b>${ADD}</b> ${PLUS}.</li>${fin}</ol>`;
+      if (maj >= 26)
+        return ver + `<ol class="ik-steps">
+          <li>${tr(`Toca el botón ${HDOTS} que está a la derecha de la barra de la dirección${IS_IPAD ? " (arriba)" : " (abajo)"}.`, `Tap the ${HDOTS} button to the right of the address bar${IS_IPAD ? " (at the top)" : " (at the bottom)"}.`)}</li>
+          <li>${tr(`Toca <b>«Compartir»</b> ${SHARE}.`, `Tap <b>“Share”</b> ${SHARE}.`)}</li>
+          <li>${tr("Toca <b>«Ver más»</b> si hace falta, baja en la lista y elige", "Tap <b>“View More”</b> if needed, scroll down and choose")} <b>${ADD}</b> ${PLUS}.</li>${fin}</ol>`;
+      return ver + `<ol class="ik-steps">
+        <li>${tr(`Toca el botón <b>Compartir</b> ${SHARE}${IS_IPAD ? ", arriba a la derecha." : ", en el centro de la barra de abajo. Si no ves la barra, desliza un poco la página hacia arriba."}`, `Tap the <b>Share</b> button ${SHARE}${IS_IPAD ? ", at the top right." : ", in the middle of the bottom bar. If you can't see the bar, scroll the page up a little."}`)}</li>
+        <li>${tr("Baja en la lista y elige", "Scroll down the list and choose")} <b>${ADD}</b> ${PLUS}.</li>${fin}</ol>`;
+    }
+    if (IS_ANDROID) return tr(`<p>En el móvil o la tablet Android, con Chrome:</p>
+      <ol class="ik-steps"><li>Toca el menú ${DOTS} (arriba a la derecha).</li>
+      <li>Elige <b>«Añadir a pantalla de inicio»</b> o <b>«Instalar aplicación»</b>.</li>
+      <li>Pulsa <span class="ik-kbd">Instalar</span>. El icono aparecerá en tu pantalla de inicio.</li></ol>`,
+      `<p>On an Android phone or tablet, with Chrome:</p>
+      <ol class="ik-steps"><li>Tap the ${DOTS} menu (top right).</li>
+      <li>Choose <b>“Add to Home screen”</b> or <b>“Install app”</b>.</li>
+      <li>Tap <span class="ik-kbd">Install</span>. The icon will appear on your Home screen.</li></ol>`);
+    return tr(`<p>Está pensada para el móvil o la tablet: abre este mismo enlace allí y sigue los pasos que salen.</p>
+      <ol class="ik-steps"><li>En el ordenador también se puede instalar con Chrome o Edge: busca el icono de instalar ${PLUS} a la derecha de la barra de direcciones.</li></ol>`,
+      `<p>It is designed for phones and tablets: open this same link there and follow the steps shown.</p>
+      <ol class="ik-steps"><li>On a computer you can also install it with Chrome or Edge: look for the install icon ${PLUS} at the right of the address bar.</li></ol>`);
+  }
+
+  function cerrar(){ const s = document.getElementById("ik-sheet"); if (s) s.remove(); }
+  function abrir(html, etiqueta){
+    cerrar();
+    const s = document.createElement("div");
+    s.id = "ik-sheet"; s.className = "ik-bg";
+    s.innerHTML = `<div class="ik-sheet" role="dialog" aria-modal="true" aria-label="${etiqueta}"><button class="ik-x" data-ik="cerrar" aria-label="${tr("Cerrar","Close")}">✕</button>${html}</div>`;
+    s.addEventListener("click", ev => {
+      if (ev.target === s || ev.target.closest('[data-ik="cerrar"]')) { cerrar(); return; }
+      const b = ev.target.closest("[data-ik]"); if (!b) return;
+      if (b.dataset.ik === "ya") instalarYa();
+      if (b.dataset.ik === "copiar"){
+        const u = location.origin + location.pathname;
+        (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { b.textContent = tr("✓ Enlace copiado", "✓ Link copied"); }).catch(() => { b.textContent = u; });
+      }
+    });
+    document.body.appendChild(s);
+    const x = s.querySelector(".ik-x"); if (x) x.focus();
+  }
+  async function instalarYa(){
+    if (!deferred) return;
+    deferred.prompt(); try { await deferred.userChoice; } catch(e){}
+    deferred = null; cerrar();
+  }
+  function abrirInstalar(){
+    if (instalada()){ abrir(tr(`<h2>Ya está instalada</h2><p>✓ Ya la estás usando como app instalada. Ábrela siempre desde su icono.</p><div class="ik-nav"><button class="ik-btn" data-ik="cerrar">Entendido</button></div>`,
+      `<h2>Already installed</h2><p>✓ You are already using it as an installed app. Always open it from its icon.</p><div class="ik-nav"><button class="ik-btn" data-ik="cerrar">Got it</button></div>`), tr("Instalar", "Install")); return; }
+    if (deferred && !IS_IOS && !IN_APP){ instalarYa(); return; }
+    abrir(`<div class="ik-head"><img src="icon-192.png" alt=""><div><h2>${tr("Instalar la app", "Install the app")}</h2><span class="ik-muted">${tr("Gratis, sin tienda y sin registrarse", "Free, no app store, no sign-up")}</span></div></div>
+      ${pasos()}
+      <p class="ik-muted">${tr("Una vez instalada se abre a pantalla completa, funciona sin conexión y se actualiza sola.", "Once installed it opens full screen, works offline and updates itself.")}</p>
+      <div class="ik-nav">${deferred ? `<button class="ik-btn" data-ik="ya">${tr("Instalar ahora", "Install now")}</button>` : `<button class="ik-btn" data-ik="cerrar">${tr("Entendido", "Got it")}</button>`}</div>`, tr("Instalar en el móvil", "Install on your phone"));
+  }
+
+  // El aviso amarillo va fijo abajo: la página deja su alto libre al final para que no tape nada (v2.15)
+  let roAviso = null;
+  function sitioAviso(b){
+    const poner = () => document.documentElement.style.setProperty("--ik-alto", b && b.isConnected ? (b.offsetHeight + 24) + "px" : "0px");
+    if (roAviso) { roAviso.disconnect(); roAviso = null; }
+    if (b && window.ResizeObserver) { roAviso = new ResizeObserver(poner); roAviso.observe(b); }
+    poner();
+  }
+  // Aviso amarillo «Instálala en tu móvil» (solo en móvil o tablet, si no está instalada y no se ha cerrado)
+  function pintarAviso(){
+    const viejo = document.getElementById("ik-banner");
+    const toca = !instalada() && !st.get(cfg.clave + "-install-hide", 0) && (IS_IOS || IS_ANDROID || deferred)
+      && (!cfg.esInicio || cfg.esInicio());
+    if (!toca){ if (viejo) viejo.remove(); sitioAviso(null); return; }
+    if (viejo) return;
+    const b = document.createElement("div");
+    b.id = "ik-banner"; b.className = "ik-banner"; b.setAttribute("role", "region"); b.setAttribute("aria-label", tr("Instalar la app", "Install the app"));
+    b.innerHTML = `<img src="icon-192.png" alt=""><div><b>📲 ${tr("Instálala en tu", "Install it on your")} ${IS_IPAD ? "iPad" : tr("móvil", "phone")}</b>${tr("Tenla en la pantalla de inicio, como una app.", "Keep it on your Home Screen, like an app.")}</div>
+      <button class="ik-btn" data-b="ver">${deferred && !IS_IOS ? tr("Instalar", "Install") : tr("Ver cómo", "Show me how")}</button><button class="ik-bx" data-b="x" aria-label="${tr("No mostrar más", "Don't show again")}">×</button>`;
+    b.addEventListener("click", ev => {
+      const t = ev.target.closest("[data-b]"); if (!t) return;
+      if (t.dataset.b === "ver") abrirInstalar();
+      else { st.set(cfg.clave + "-install-hide", 1); b.remove(); sitioAviso(null); }
+    });
+    // 3.16 (Mosaicos): si la página tiene un hueco para el aviso (#ik-sitio), va ahí, dentro de la página, y no tapa nada
+    const hueco = document.getElementById("ik-sitio");
+    if (hueco && hueco.offsetParent !== null){ b.classList.add("ik-en-linea"); hueco.appendChild(b); sitioAviso(null); return; }
+    document.body.appendChild(b); sitioAviso(b);
+  }
+
+  // Comprueba la versión publicada leyendo el <meta name="app-version"> de la página
+  const verCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+    for (let i = 0; i < 3; i++){ const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  async function versionPublicada(){
+    if (!EN_WEB) return null;
+    try {
+      const txt = await (await fetch(location.pathname + "?v=" + Date.now(), {cache: "no-store"})).text();
+      const m = txt.match(/name="app-version" content="([^"]+)"/);
+      return m ? m[1] : null;
+    } catch(e){ return null; }
+  }
+  // Botón «Buscar actualizaciones»: escribe el resultado en el elemento msg
+  async function buscar(boton, msg){
+    if (boton) boton.disabled = true;
+    if (msg) msg.textContent = tr("Comprobando…", "Checking…");
+    const v = await versionPublicada();
+    if (boton) boton.disabled = false;
+    if (!msg) return v;
+    if (!EN_WEB) msg.textContent = tr("Solo se puede comprobar en la app publicada.", "This can only be checked in the published app.");
+    else if (v == null) msg.textContent = tr("No se ha podido comprobar. ¿Tienes conexión a internet?", "Couldn't check. Are you connected to the internet?");
+    else if (verCmp(v, cfg.version) > 0){ msg.textContent = tr(`Hay una versión nueva (${v}). Se instalará en cuanto cierres esta ventana.`, `There is a new version (${v}). It will be installed as soon as you close this window.`); if (cfg.onNueva) cfg.onNueva(v); }
+    else msg.textContent = tr(`✓ Tienes la última versión (${cfg.version}).`, `✓ You have the latest version (${cfg.version}).`);
+    return v;
+  }
+
+  // ---- Actualización automática (3.10, común a las cuatro páginas) ----
+  // Busca la versión publicada al abrir, al volver a la app y cada 90 s. Fuera de un dibujo (portada, listas) recarga sola;
+  // dentro de un dibujo saca un aviso con «Actualizar» y «Más tarde»: con «Más tarde», se actualiza al salir del dibujo
+  // o al dejar la app en segundo plano. Nunca con una ventana abierta ni con el dedo sobre la pantalla.
+  function autoActualizar(o){
+    let pulsando = false, nueva = null, forzar = false, aplazada = false;
+    addEventListener("pointerdown", () => pulsando = true, true); addEventListener("pointerup", () => pulsando = false, true); addEventListener("pointercancel", () => pulsando = false, true);
+    const seguro = () => !document.querySelector(".dlg:not([hidden])") && !document.getElementById("ik-sheet") && !pulsando && !(document.activeElement && document.activeElement.type === "color");
+    const quitarAviso = () => { const a = document.getElementById("ik-nueva"); if (a) a.remove(); };
+    // Con service worker, la página sale de la caché de su versión: antes de recargar hay que esperar (máx. 10 s)
+    // a que la versión nueva esté instalada y activa; si no, la recarga volvería a enseñar la vieja.
+    async function swListo(){
+      try {
+        if (!("serviceWorker" in navigator)) return;
+        const reg = await navigator.serviceWorker.getRegistration(); if (!reg) return;
+        await reg.update().catch(() => {});
+        const w = reg.installing || reg.waiting; if (!w || w.state === "activated") return;
+        await new Promise(ok => { const t = setTimeout(ok, 10000); w.addEventListener("statechange", () => { if (w.state === "activated" || w.state === "redundant"){ clearTimeout(t); ok(); } }); });
+      } catch(e){}
+    }
+    function recargar(){
+      quitarAviso(); const b = document.getElementById("barra-act"); if (b) b.hidden = false;
+      swListo().then(() => setTimeout(() => location.replace(location.pathname + "?u=" + Date.now() + location.hash), 900));
+    }
+    function aviso(){
+      if (document.getElementById("ik-nueva") || aplazada) return;
+      const d = document.createElement("div"); d.id = "ik-nueva"; d.className = "ik-nueva"; d.setAttribute("role", "status");
+      d.innerHTML = `<span class="ik-nueva-t"><b>${tr("Hay una versión nueva", "A new version is available")}</b> <span>${nueva ? "(" + nueva + ")" : ""}</span><small>${tr("Lo que llevas hecho está guardado.", "Your work is saved.")}</small></span>`
+        + `<button type="button" class="ik-nueva-no" data-a="no">${tr("Más tarde", "Later")}</button><button type="button" class="ik-nueva-si" data-a="si">${tr("Actualizar", "Update")}</button>`;
+      d.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return;
+        if (b.dataset.a === "si") recargar(); else { aplazada = true; quitarAviso(); } });
+      document.body.appendChild(d);
+    }
+    // decide qué hacer con la versión nueva según dónde se está
+    function aplicar(){
+      if (!nueva) return;
+      if (!seguro()) return;
+      if (forzar || document.visibilityState === "hidden" || !o.enDibujo()) recargar(); else aviso();
+    }
+    function actualizar(v, f){ if (v) nueva = v; else if (!nueva) nueva = "?"; if (f) forzar = true; aplicar(); }
+    async function buscarVersion(){ const v = await versionPublicada(); if (v && verCmp(v, o.version) > 0) actualizar(v); }
+    if (/[?&]u=\d/.test(location.search)) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]u=\d+/, "").replace(/^&/, "?") + location.hash);
+    new MutationObserver(() => { if (nueva && !document.getElementById("ik-nueva")) aplicar(); }).observe(document.body, {subtree: true, attributes: true, childList: true, attributeFilter: ["hidden"]});
+    addEventListener("pointerup", () => setTimeout(() => { if (nueva && (forzar || !o.enDibujo())) aplicar(); }, 300));
+    addEventListener("hashchange", () => setTimeout(() => { if (nueva && !o.enDibujo()) aplicar(); }, 50));
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") buscarVersion(); else if (nueva) aplicar(); });
+    addEventListener("focus", buscarVersion);
+    setInterval(buscarVersion, 90 * 1000);
+    setTimeout(buscarVersion, 3000);
+    return actualizar;
+  }
+
+  function init(c){
+    Object.assign(cfg, c);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("ik-sheet")) cerrar(); });
+    addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); deferred = ev; pintarAviso(); });
+    addEventListener("appinstalled", () => { deferred = null; st.set(cfg.clave + "-install-hide", 1); pintarAviso(); cerrar(); });
+    let pend = false;
+    if (cfg.esInicio) new MutationObserver(() => { if (pend) return; pend = true; setTimeout(() => { pend = false; pintarAviso(); }, 250); }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ["class", "hidden"]});
+    setTimeout(pintarAviso, 1200);
+    // Enlace directo a las instrucciones: …/?instalar
+    if (/[?&]instalar\b/.test(location.search)){ history.replaceState(history.state, "", location.pathname); if (!instalada()) setTimeout(abrirInstalar, 500); }
+  }
+  return {init, abrirInstalar, buscar, versionPublicada, verCmp, instalada, EN_WEB, autoActualizar};
+})();
+
 // © 2026 Carlos Moreno Otto y Adela Moreno Vega. Todos los derechos reservados. Mis Paradores.
 "use strict";
 function tr(es){ return es; }           // el kit común es bilingüe; esta app va solo en español
@@ -21,9 +263,31 @@ const CCAA_ORDEN = ["Galicia","Asturias","Cantabria","País Vasco","Navarra","La
 
 /* ---------- Lo guardado ---------- */
 const CLAVE = "paradores-v1";
-let S = Object.assign({nombre: "", v: {}, quiero: {}, rec: {}, top: [], prox: null}, store.get(CLAVE, {}));
+// Versión del esquema de lo guardado (S). Si algún día cambia su forma, se sube este número y se añade un paso en MIGRACIONES:
+// cada paso lleva los datos de la forma n a la n+1. Antes de migrar se guarda una copia aparte (CLAVE + "-esqN").
+// Datos de un esquema MÁS NUEVO que este (los guardó una versión más reciente de la app) no se tocan.
+const ESQUEMA = 2;
+const MIGRACIONES = {
+  1: d => d                                    // 1 → 2: los datos son los mismos; solo se empieza a anotar la versión del esquema
+};
+function migrar(d){
+  let n = Number.isInteger(d.esq) && d.esq >= 1 ? d.esq : 1;
+  if (n > ESQUEMA) return d;
+  while (n < ESQUEMA) d = MIGRACIONES[n++](d);
+  d.esq = ESQUEMA; return d;
+}
+const guardadoCrudo = store.get(CLAVE, {});
+let S = migrar(Object.assign({nombre: "", v: {}, quiero: {}, rec: {}, top: [], prox: null}, guardadoCrudo));
+if (guardadoCrudo && Object.keys(guardadoCrudo).length && !(guardadoCrudo.esq >= ESQUEMA)){   // había datos de un esquema anterior: copia de seguridad y se anota el nuevo
+  const n = Number.isInteger(guardadoCrudo.esq) ? guardadoCrudo.esq : 1;
+  if (store.get(CLAVE + "-esq" + n, null) === null) store.set(CLAVE + "-esq" + n, guardadoCrudo);
+  store.set(CLAVE, S);
+}
 const PREF = Object.assign({letra: "grande", tema: "auto"}, store.get("paradores-pref", {}));
-function guardar(){ if (!store.set(CLAVE, S)) aviso("No se ha podido guardar. Puede que el iPhone tenga poco espacio."); }
+function guardar(){
+  if (!store.set(CLAVE, S)) aviso("No se ha podido guardar. Puede que el iPhone tenga poco espacio.");
+  else if (!protegerPedido){ protegerPedido = true; protegerDatos(); }       // al guardar por primera vez en esta sesión, se pide proteger los datos
+}
 function guardarPref(){ store.set("paradores-pref", PREF); aplicarPref(); }
 function aplicarPref(){
   const r = document.documentElement;
@@ -38,7 +302,9 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", aplicarP
 const visitado = p => !!S.v[p.id];
 const nVisitados = () => ABIERTOS.filter(visitado).length;
 // Pide al iPhone que no borre lo guardado (Safari puede limpiar lo de una web que no está instalada)
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+let protegerPedido = false;
+function protegerDatos(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(e){} }
+protegerDatos();
 const CLAVE_COPIA = "paradores-copia";
 const ultimaCopia = () => store.get(CLAVE_COPIA, null);
 function apuntarCopia(){ store.set(CLAVE_COPIA, {t: Date.now(), n: nVisitados()}); }
@@ -62,8 +328,13 @@ function anioDe(v){ return v && v.f ? +v.f.slice(0, 4) : null; }
 function hash(s){ let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 function barajar(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-/* ---------- Fotos de Wikimedia Commons ---------- */
+/* ---------- Fotos (propias, con Wikimedia Commons de respaldo) ---------- */
+// Fotos propias: van dentro de la app (fotos/<nombre>-480.webp y -960.webp), así no dependen de Wikimedia ni de la cobertura.
+// Si una foto propia no está o falla, se usa la de Wikimedia Commons (fotoUrl) y, si tampoco, un hueco que lo explica.
 function fotoUrl(f, w){ const e = encodeURIComponent(f.f.replace(/ /g, "_")); return `https://upload.wikimedia.org/wikipedia/commons/thumb/${f.h}/${e}/${w}px-${e}`; }
+const tamLocal = w => w <= 500 ? 480 : 960;
+const fotoLocal = (f, w) => f.l ? `fotos/${f.l}-${tamLocal(w)}.webp` : null;
+const fotoSrc = (f, w) => fotoLocal(f, w) || fotoUrl(f, w);
 function fotoPagina(f){ return "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(f.f.replace(/ /g, "_")); }
 function credito(f){
   const aut = f.aut === "Paradores de Turismo" ? "Paradores de Turismo" : f.aut;
@@ -71,11 +342,14 @@ function credito(f){
 }
 const fotosDel = p => p.fotos.filter(f => !f.pie);    // fotos del propio parador (no las de su pueblo)
 function imgFoto(f, w, alt, cls = ""){
-  return `<img class="${cls}" src="${fotoUrl(f, w)}" alt="${esc(alt)}" crossorigin="anonymous" loading="lazy" decoding="async" onerror="fotoFalla(this)">`;
+  const medidas = f.an ? ` width="${f.an}" height="${f.al}"` : "";
+  const srcset = f.l ? ` srcset="${fotoLocal(f, 480)} 480w, ${fotoLocal(f, 960)} 960w" sizes="(min-width: 640px) 520px, 100vw"` : "";
+  return `<img class="${cls}" src="${fotoSrc(f, w)}"${srcset}${medidas} data-wk="${fotoUrl(f, w)}" alt="${esc(alt)}" crossorigin="anonymous" loading="lazy" decoding="async" onerror="fotoFalla(this)">`;
 }
 // Si una foto no carga, se prueba una vez en 500 px; si tampoco, se pone un hueco que lo explica (nunca la imagen rota)
 function fotoFalla(img){
-  if (img.src.indexOf("/500px-") < 0){ img.src = img.src.replace(/\/\d+px-/, "/500px-"); return; }
+  if (img.dataset.wk && !img.dataset.probado){ img.dataset.probado = "1"; img.removeAttribute("srcset"); img.src = img.dataset.wk; return; }   // la foto propia falla: se prueba la de Wikimedia
+  if (img.src.indexOf("upload.wikimedia.org") >= 0 && img.src.indexOf("/500px-") < 0){ img.src = img.src.replace(/\/\d+px-/, "/500px-"); return; }
   img.onerror = null;
   const s = document.createElement("span");
   s.className = "foto-falta " + img.className; s.setAttribute("role", "img");
@@ -86,7 +360,7 @@ function fotoFalla(img){
 }
 // ¿Está ya guardada esta foto para verla sin conexión? (la guarda el service worker la primera vez que se ve)
 async function fotoGuardada(f, w){
-  try { return !!(await caches.match(fotoUrl(f, w)) || await caches.match(fotoUrl(f, 500))); } catch(e){ return false; }
+  try { return !!(await caches.match(fotoSrc(f, w)) || await caches.match(fotoUrl(f, w)) || await caches.match(fotoUrl(f, 500))); } catch(e){ return false; }
 }
 
 /* ---------- Iconos ---------- */
@@ -151,7 +425,7 @@ function sello(p, opts = {}){
     if (L > lim - 6){ fsB = +(((lim - 6) / n - .8) / .72).toFixed(2); L = lim - 6; }
     offB = +(Math.min(arco / 2, lim - L / 2) / arco * 100).toFixed(1);
   }
-  const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(hecho ? "Sello de " + titulo(p) + (v && v.f ? ", " + fechaTexto(v.f) : "") : titulo(p) + ", sin sello")}" class="sello${hecho ? " puesto" : ""}">
+  const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(hecho ? "Sello de " + titulo(p) + (v && v.f ? ", " + fechaTexto(v.f) : "") : titulo(p) + ", sin sello")}" class="sello${hecho ? " puesto" : ""}${hecho && opts.tinta ? " tinta" : ""}"${hecho && opts.tinta ? ` style="--tx:${hash(p.id + "x") % 100}%;--ty:${hash(p.id + "y") % 100}%"` : ""}>
     <g transform="rotate(${rot} 60 60)" fill="none" stroke="${color}" ${hecho ? "" : 'opacity=".5"'}>
       ${hecho ? `<circle cx="60" cy="60" r="55" fill="${color}" fill-opacity=".08" stroke="none"/>` : ""}
       <circle cx="60" cy="60" r="55" stroke-width="${hecho ? 4.2 : 1.6}" ${hecho ? "" : 'stroke-dasharray="5 4"'}/>
@@ -165,7 +439,14 @@ function sello(p, opts = {}){
     </g>${insignia}</svg>`;
   if (!ft) return svg;
   // La foto va debajo del anillo, del nombre y de la insignia ✓; si no carga, se ve el dibujo de siempre
-  return `<span class="sello-w"><img class="foto-sello" alt="" src="${fotoUrl(ft, opts.w || 330)}" crossorigin="anonymous" decoding="async" onload="this.parentNode.classList.add('con-img')" onerror="if(this.src.indexOf('/500px-')<0){this.src=this.src.replace(/\\/\\d+px-/,'/500px-')}else{this.parentNode.classList.add('sin-img')}">${svg}</span>`;
+  const W = opts.w || 330;
+  return `<span class="sello-w"><img class="foto-sello" alt="" src="${fotoSrc(ft, W)}" data-wk="${fotoUrl(ft, W)}" crossorigin="anonymous" decoding="async" onload="this.parentNode.classList.add('con-img')" onerror="selloFalla(this)">${svg}</span>`;
+}
+// Si la foto propia del sello falla, se prueba la de Wikimedia (330 px y luego 500 px); si tampoco, se ve el dibujo del edificio
+function selloFalla(img){
+  if (img.dataset.wk && !img.dataset.probado){ img.dataset.probado = "1"; img.src = img.dataset.wk; return; }
+  if (img.src.indexOf("upload.wikimedia.org") >= 0 && img.src.indexOf("/500px-") < 0){ img.src = img.src.replace(/\/\d+px-/, "/500px-"); return; }
+  img.parentNode.classList.add("sin-img");
 }
 // En el pasaporte, «marcando» = un toque pone o quita el sello (sin abrir la ficha)
 function selloBoton(p, desde, marcando){
@@ -214,7 +495,21 @@ function ajustarCab(){ document.documentElement.style.setProperty("--cab-h", ($(
 addEventListener("resize", ajustarCab);
 
 let juegoActivo = null;
+// Transición suave al entrar en una pantalla de detalle (ficha, juego, viajes…) y al volver (Safari 18+ y Chrome): hacia un lado y al contrario al volver.
+// Entre las pestañas de abajo no hay transición, porque durante ella el navegador no deja tocar la página (unos 0,3 s) y ahí se toca seguido.
+// Sin movimiento si el iPhone tiene activado «Reducir movimiento». Al repintar la misma pantalla no hay transición.
+let rutaPintada = null;
+const profundidad = r => /^#(p|juego)\//.test(r) ? 2 : /^#(viajes|medallas|cifras)$/.test(r) ? 1 : 0;
 function render(){
+  const r = ruta(), antes = rutaPintada; rutaPintada = r;
+  if (!antes || antes === r || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return pintarPantalla();
+  const a = profundidad(antes), b = profundidad(r), R = document.documentElement;
+  if (a === b) return pintarPantalla();
+  R.dataset.dir = b > a ? "adelante" : "atras";
+  try { const t = document.startViewTransition(pintarPantalla); t.finished.finally(() => { delete R.dataset.dir; }); }
+  catch(e){ pintarPantalla(); }
+}
+function pintarPantalla(){
   const r = ruta();
   if (!r.startsWith("#juego/")) juegoActivo = null;
   if (r !== "#pasaporte") modoMarcar = false;
@@ -283,7 +578,9 @@ function pintarInicio(m){
 let filtroPas = "todos", textoPas = "";
 const TXT_PAS = " Toca un parador para ver sus fotos y ponerle tu sello.";
 function pintarPasaporte(m){
-  m.innerHTML = `<section class="pantalla"><h1>Mi pasaporte</h1>
+  m.innerHTML = `<section class="pantalla">
+    <div class="portada"><div><h1>Mi pasaporte</h1><p class="portada-n">${S.nombre ? "Pasaporte de " + esc(S.nombre) : "Pasaporte de Paradores"}</p></div>
+      <div class="portada-c" aria-hidden="true"><b>${nVisitados()}</b><span>de ${TOTAL}</span></div></div>
     <p class="sub" id="pas-sub">${nVisitados()} de ${TOTAL} sellos.${modoMarcar ? "" : TXT_PAS}</p>
     ${modoMarcar
       ? `<div class="marcando" role="status"><p><b>Estás poniendo sellos.</b> Toca cada parador en el que has estado; si te equivocas, vuelve a tocarlo. Cuándo fuiste y con quién lo puedes apuntar después, en la ficha de cada uno.</p><button type="button" class="btn btn-1 btn-ancho" id="fin-marcar">✓ Ya he terminado</button></div>`
@@ -317,10 +614,11 @@ function listaPas(){
   cont.innerHTML = CCAA_ORDEN.map((c, i) => {
     const g = L.filter(p => p.ccaa === c); if (!g.length) return "";
     const tot = P.filter(p => p.ccaa === c && p.abierto), hechos = tot.filter(visitado).length;
-    return `<div class="grupo" id="g-${i}"><h2>${esc(ccNom(c))}</h2><span data-cc="${i}">${hechos} de ${tot.length}</span></div><div class="sellos">${g.map(p => selloBoton(p, "#pasaporte", modoMarcar)).join("")}</div>`;
+    return `<div class="grupo" id="g-${i}"><h2>${esc(ccNom(c))}</h2><span class="pag-n" aria-hidden="true">Página ${i + 1}</span><span data-cc="${i}">${hechos} de ${tot.length}</span></div><div class="sellos">${g.map(p => selloBoton(p, "#pasaporte", modoMarcar)).join("")}</div>`;
   }).join("");
 }
 function actualizarCuentas(){
+  const pc = $(".portada-c b"); if (pc) pc.textContent = nVisitados();
   const s = $("#pas-sub"); if (s) s.textContent = `${nVisitados()} de ${TOTAL} sellos.` + (modoMarcar ? "" : TXT_PAS);
   $$("#pas-lista .grupo span[data-cc]").forEach(e => { const tot = P.filter(p => p.ccaa === CCAA_ORDEN[+e.dataset.cc] && p.abierto); e.textContent = `${tot.filter(visitado).length} de ${tot.length}`; });
 }
@@ -622,6 +920,8 @@ function pintarMapa(m){
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="var(--vino-fondo)"/><path d="m6.5 11 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Con sello</span>
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--tarjeta)" stroke="var(--suave)" stroke-width="2.2"/></svg>Sin sello</span>
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="var(--oro)" stroke-width="2" stroke-dasharray="2 2"/></svg>Aún sin abrir</span>
+      ${proxValido() ? `<span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.5 20.5 11 11 20.5 1.5 11z" fill="none" stroke="var(--oro)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="11" cy="11" r="4.6" fill="var(--tarjeta)" stroke="var(--suave)" stroke-width="1.8"/></svg>Mi próximo parador</span>` : ""}
+      <span><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="var(--tarjeta)" stroke="var(--vino)" stroke-width="2.6"/><text x="11" y="15.4" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="12" fill="var(--tinta)">3</text></svg>Varios juntos: toca para acercar</span>
     </div>
     <h2 style="margin-top:18px">Por comunidades</h2>
     <div id="mapa-lista">${CCAA_ORDEN.map(c => { const g = P.filter(p => p.ccaa === c); if (!g.length) return "";
@@ -632,6 +932,25 @@ function pintarMapa(m){
 }
 function escalaPx(){ const svg = $("#mapa-svg"); return svg.clientWidth / VB[2]; }
 const escalaPunto = () => PREF.letra === "muy" ? 1.25 : 1;
+// Paradores que en pantalla quedarían uno encima de otro (centros a menos de dos radios) se juntan en un círculo con su número.
+// Al acercar el mapa se separan solos; tocar el círculo acerca el mapa a ese grupo.
+let gruposMapa = [];
+function agrupar(L, rPx, k){
+  const lim = 2 * rPx / k, grupos = [];
+  for (const p of L){ const g = grupos.find(g => Math.hypot(g[0].x - p.x, g[0].y - p.y) < lim); g ? g.push(p) : grupos.push([p]); }
+  // Segunda pasada: los círculos con número son más grandes que un punto, así que se siguen juntando los que aún se pisarían
+  const centro = g => [g.reduce((t, p) => t + p.x, 0) / g.length, g.reduce((t, p) => t + p.y, 0) / g.length];
+  const radio = g => g.length === 1 ? rPx * 1.2 : radioGrupo(g.length) * escalaPunto();
+  for (let cambio = true; cambio;){
+    cambio = false;
+    for (let i = 0; i < grupos.length && !cambio; i++) for (let j = i + 1; j < grupos.length && !cambio; j++){
+      const a = centro(grupos[i]), b = centro(grupos[j]);
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) * k < radio(grupos[i]) + radio(grupos[j])){ grupos[i] = grupos[i].concat(grupos.splice(j, 1)[0]); cambio = true; }
+    }
+  }
+  return grupos;
+}
+const radioGrupo = n => 14.5 + Math.min(n, 9) * .5;                // radio del círculo con número, en píxeles
 function puntosMapa(){
   const svg = $("#mapa-svg"); if (!svg) return;
   svg.setAttribute("viewBox", VB.join(" "));
@@ -641,15 +960,27 @@ function puntosMapa(){
   const orden = P.slice().sort((a, b) => visitado(a) - visitado(b));
   const nombres = VB[2] <= MAPA.W / 2.8;                          // con el mapa muy acercado, se ponen los nombres
   const dentro = p => p.x > VB[0] - 20 && p.x < VB[0] + VB[2] + 20 && p.y > VB[1] - 20 && p.y < VB[1] + VB[3] + 20;
-  $("#m-puntos").innerHTML = orden.map(p => {
-    const v = visitado(p), rr = v ? rv : r, s = rr * 0.024;
-    const cls = `m-p${v ? " v" : ""}${p.abierto ? "" : " n"}`, disco = `<circle class="f" cx="${p.x}" cy="${p.y}" r="${rr}" style="stroke-width:${(v ? 1.5 : 2) / k}"/>`;
-    if (!ico) return `<g class="${cls}">${disco}${v ? `<path class="ck" d="M${p.x - rr * .45} ${p.y} l${rr * .3} ${rr * .32} l${rr * .55} -${rr * .6}" style="stroke-width:${2.4 / k}"/>` : ""}</g>`;
+  const px = proxValido();
+  gruposMapa = agrupar(orden.filter(p => p.x != null), (ico ? 11.5 : 8.5) * ms, k);          // se juntan los que se pisan (dos radios de distancia)
+  const sueltos = [], dibujo = gruposMapa.map(g => {
+    if (g.length === 1){ sueltos.push(g[0]); return pintarPunto(g[0]); }
+    const cx = g.reduce((t, p) => t + p.x, 0) / g.length, cy = g.reduce((t, p) => t + p.y, 0) / g.length;
+    const hechos = g.filter(visitado).length, R = radioGrupo(g.length) * ms / k, fs = 15 * ms / k;
+    const bx = cx + R * .74, by = cy - R * .74, br = R * .4;
+    const chk = hechos ? `<circle class="bad" cx="${bx}" cy="${by}" r="${br}" style="stroke-width:${1.5 / k}"/><path class="ck" d="M${bx - br * .5} ${by} l${br * .35} ${br * .38} l${br * .65} -${br * .72}" style="stroke-width:${2 / k}"/>` : "";
+    return `<g class="m-g${hechos === g.length ? " todo" : ""}${px && g.some(p => p.id === px.id) ? " prox" : ""}" data-n="${g.length}"><circle class="f" cx="${cx}" cy="${cy}" r="${R}" style="stroke-width:${3 / k}"/><circle class="a" cx="${cx}" cy="${cy}" r="${R + 3.5 / k}" style="stroke-width:${1.5 / k}"/><text class="cn" x="${cx}" y="${cy + fs * .36}" font-size="${fs}">${g.length}</text>${chk}</g>`;
+  });
+  function pintarPunto(p){
+    const v = visitado(p), rr = v ? rv : r, s = rr * 0.024, esProx = px && px.id === p.id;
+    const cls = `m-p${v ? " v" : ""}${p.abierto ? "" : " n"}${esProx ? " prox" : ""}`, disco = `<circle class="f" cx="${p.x}" cy="${p.y}" r="${rr}" style="stroke-width:${(v ? 1.5 : 2) / k}"/>`;
+    const rombo = esProx ? `<path class="px" d="M${p.x} ${p.y - rr * 1.6} L${p.x + rr * 1.6} ${p.y} L${p.x} ${p.y + rr * 1.6} L${p.x - rr * 1.6} ${p.y} Z" style="stroke-width:${3 / k}"/>` : "";
+    if (!ico) return `<g class="${cls}">${rombo}${disco}${v ? `<path class="ck" d="M${p.x - rr * .45} ${p.y} l${rr * .3} ${rr * .32} l${rr * .55} -${rr * .6}" style="stroke-width:${2.4 / k}"/>` : ""}</g>`;
     const ic = `<g class="ic" transform="translate(${p.x} ${p.y}) scale(${s}) translate(-60 -63)" style="stroke-width:${(1.7 / k / s).toFixed(2)}">${TIPO_IC[p.tipo] || TIPO_IC.moderno}</g>`;
     const bx = p.x + rr * .74, by = p.y - rr * .74, br = rr * .46;
     const chk = v ? `<circle class="bad" cx="${bx}" cy="${by}" r="${br}" style="stroke-width:${1.5 / k}"/><path class="ck" d="M${bx - br * .5} ${by} l${br * .35} ${br * .38} l${br * .65} -${br * .72}" style="stroke-width:${2 / k}"/>` : "";
-    return `<g class="${cls}">${disco}${ic}${chk}</g>`;
-  }).join("") + (nombres ? orden.filter(dentro).map(p => `<text class="m-t" x="${p.x + (visitado(p) ? rv : r) + 3 / k}" y="${p.y + 4.5 / k}" font-size="${13 * ms / k}" stroke-width="${3.5 / k}" aria-hidden="true">${esc(p.nom)}</text>`).join("") : "");
+    return `<g class="${cls}">${rombo}${disco}${ic}${chk}</g>`;
+  }
+  $("#m-puntos").innerHTML = dibujo.join("") + (nombres ? sueltos.filter(dentro).map(p => `<text class="m-t" x="${p.x + (visitado(p) ? rv : r) + 3 / k}" y="${p.y + 4.5 / k}" font-size="${13 * ms / k}" stroke-width="${3.5 / k}" aria-hidden="true">${esc(p.nom)}</text>`).join("") : "");
 }
 function gestosMapa(){
   const caja = $("#mapa-caja"), svg = $("#mapa-svg");
@@ -662,8 +993,8 @@ function gestosMapa(){
   }
   function zoom(f, cx, cy){ const [x, y] = cx == null ? [VB[0] + VB[2] / 2, VB[1] + VB[3] / 2] : aSvg(cx, cy);
     const nw = VB[2] / f, nh = nw * MAPA.H / MAPA.W; VB = [x - (x - VB[0]) / f, y - (y - VB[1]) / f, nw, nh]; limitar(); }
-  function zona(c){                                                 // acerca el mapa a una comunidad
-    const L = P.filter(p => p.ccaa === c && p.x != null);
+  function zona(c){ acercarA(P.filter(p => p.ccaa === c && p.x != null)); }
+  function acercarA(L){                                             // acerca el mapa a un grupo de paradores (una comunidad, o los de un círculo con número)
     if (!L.length){ VB = [0, 0, MAPA.W, MAPA.H]; return limitar(); }
     const xs = L.map(p => p.x), ys = L.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const w = Math.max((x1 - x0) * 1.5 + 90, ((y1 - y0) * 1.5 + 90) * MAPA.W / MAPA.H, MAPA.W / 6), h = w * MAPA.H / MAPA.W;
@@ -688,7 +1019,9 @@ function gestosMapa(){
     if (e.type === "pointerup" && mov <= 8 && pts.size === 0){
       const [x, y] = aSvg(e.clientX, e.clientY), k = escalaPx(), rad = 30 * escalaPunto() / k;
       const cerca = P.map(p => [p, Math.hypot(p.x - x, p.y - y)]).filter(([, d]) => d < rad).sort((a, b) => a[1] - b[1]).map(([p]) => p);
-      if (cerca.length === 1){ desde = "#mapa"; store.set("paradores-desde", desde); ir("#p/" + cerca[0].id); }
+      const grupo = cerca.length ? gruposMapa.find(g => g.length > 1 && g.includes(cerca[0])) : null;
+      if (grupo && VB[2] > MAPA.W / 6 * 1.05){ acercarA(grupo); $("#mapa-zona").value = ""; }          // un círculo con número: se acerca el mapa a esos paradores
+      else if (cerca.length === 1){ desde = "#mapa"; store.set("paradores-desde", desde); ir("#p/" + cerca[0].id); }
       else if (cerca.length > 1) elegirCerca(cerca.slice(0, 8));
     }
   };
@@ -750,7 +1083,7 @@ function galeria(p){
 function verFoto(p, i){
   const fs = p.fotos, f = fs[i], n = fs.length;
   ventana(`<h2>${esc(titulo(p))}</h2>
-    <img class="foto-grande" src="${fotoUrl(f, 960)}" alt="${esc(f.pie ? f.pie : `Foto ${i + 1} de ${n} del ${titulo(p)}`)}" crossorigin="anonymous">
+    <img class="foto-grande" src="${fotoSrc(f, 960)}"${f.an ? ` width="${f.an}" height="${f.al}"` : ""} data-wk="${fotoUrl(f, 960)}" alt="${esc(f.pie ? f.pie : `Foto ${i + 1} de ${n} del ${titulo(p)}`)}" crossorigin="anonymous" onerror="fotoFalla(this)">
     <p class="q-cred">${credito(f)}</p>
     <div class="gal-nav">${n > 1 ? `<button type="button" class="btn btn-2 btn-p" id="v-ant">${ico("atras")}Anterior</button><span>Foto ${i + 1} de ${n}</span><button type="button" class="btn btn-2 btn-p" id="v-sig">Siguiente${ico("der")}</button>` : ""}</div>
     <div class="acciones"><button type="button" class="btn btn-1" data-cierra>Cerrar</button></div>`, "Foto a pantalla completa");
@@ -765,7 +1098,7 @@ function cajaVisita(p){
     $("#poner").onclick = () => sellarFicha(p);
     return;
   }
-  c.innerHTML = `<h2>Mi sello</h2><div class="visita">${sello(p, {w: 960})}<div>
+  c.innerHTML = `<h2>Mi sello</h2><div class="visita">${sello(p, {w: 960, tinta: true})}<div>
       <p><b>${v.f ? "Fui en " + esc(fechaTexto(v.f)) : "✓ He estado aquí"}</b></p>
       ${v.con ? `<p>Con ${esc(v.con)}</p>` : ""}</div></div>
     ${v.nota ? `<p class="nota">«${esc(v.nota)}»</p>` : ""}
@@ -835,7 +1168,7 @@ function formVisita(p){
 function estampar(p, nuevas = [], deshacer){
   const n = nVisitados(), reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frase = n >= TOTAL ? "¡Los tienes todos!" : n === 1 ? "¡Tu primer sello!" : n % 10 === 0 ? `¡Ya son ${n} paradores!` : `Llevas ${n} de ${TOTAL}`;
-  const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = `<div class="est-c">${sello(p, {w: 960})}<p>${esc(frase)}</p>${nuevas.length ? `<p class="est-med">🏅 Nueva medalla: ${esc(nuevas.join(" y "))}</p>` : ""}</div>`; d.setAttribute("aria-hidden", "true");
+  const d = document.createElement("div"); d.className = "estampa"; d.innerHTML = `<div class="est-c">${sello(p, {w: 960, tinta: true})}<p>${esc(frase)}</p>${nuevas.length ? `<p class="est-med">🏅 Nueva medalla: ${esc(nuevas.join(" y "))}</p>` : ""}</div>`; d.setAttribute("aria-hidden", "true");
   document.body.appendChild(d);
   aviso(`¡Sello puesto! Ya llevas ${n} de ${TOTAL}.` + (nuevas.length ? ` 🏅 Nueva medalla: ${nuevas.join(" y ")}.` : ""), deshacer);
   if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
@@ -1098,7 +1431,7 @@ async function jugarParejas(m){
   if (navigator.onLine === false){
     m.innerHTML = `<section class="pantalla"><h1>Parejas</h1><p>Preparando las cartas…</p></section>`;
     const todos = barajar([...new Set([...base, ...ABIERTOS.filter(p => fotosDel(p).length)])]);
-    const ok = await Promise.all(todos.map(p => caches.match(fotoUrl(fotosDel(p)[0], 500)).then(Boolean).catch(() => false)));
+    const ok = await Promise.all(todos.map(p => fotoGuardada(fotosDel(p)[0], 500)));
     base = todos.filter((p, i) => ok[i]);
     if (ruta() !== "#juego/parejas") return;
     if (base.length < 6){ m.innerHTML = sinFotosHTML("Parejas"); return; }
@@ -1113,7 +1446,7 @@ async function jugarParejas(m){
     <div id="fb" aria-live="polite"></div>
     <p class="q-cred">Las fotos son de Paradores de Turismo de España y de otros autores, con licencia libre (CC BY-SA), de Wikimedia Commons. Los autores están en Ajustes, en «Fotos y fuentes».</p></section>`;
   const J = juegoActivo; let bloq = false;
-  const cara = (b, c) => { b.classList.add("abierta"); b.innerHTML = c.tipo === "f" ? `<img src="${fotoUrl(c.f, 500)}" alt="" crossorigin="anonymous" onerror="fotoFalla(this)">` : `<span class="cn">${esc(c.p.nom)}</span>`;
+  const cara = (b, c) => { b.classList.add("abierta"); b.innerHTML = c.tipo === "f" ? `<img src="${fotoSrc(c.f, 500)}" data-wk="${fotoUrl(c.f, 500)}" alt="" crossorigin="anonymous" onerror="fotoFalla(this)">` : `<span class="cn">${esc(c.p.nom)}</span>`;
     b.setAttribute("aria-label", c.tipo === "f" ? `Foto del ${titulo(c.p)}` : titulo(c.p)); };
   const dorsoHTML = $(".carta").innerHTML;
   $$(".carta", m).forEach(b => b.onclick = () => {
@@ -1257,10 +1590,12 @@ function abrirAjustes(){
       <label class="campo"><span>Tu nombre</span><input id="aj-nombre" value="${esc(S.nombre)}" autocomplete="given-name"></label>
       <p class="ayuda">Tus sellos, recuerdos y fotos se guardan solo en este iPhone. Haz una copia de vez en cuando y guárdala en un sitio seguro (por ejemplo, en Archivos de iCloud).</p>
       ${IK.instalada() ? "" : `<p class="consejo">Si usas la app desde Safari sin instalarla, el iPhone puede borrar tus sellos y fotos si pasa tiempo sin abrirla. Instálala en la pantalla de inicio (más abajo) y haz una copia.</p>`}
+      <p class="ayuda" id="aj-proteccion" aria-live="polite"></p>
       <p class="ayuda" id="aj-ultima">${ultimaCopia() ? "Última copia: " + esc(new Date(ultimaCopia().t).toLocaleDateString("es-ES")) + "." : "Todavía no has hecho ninguna copia."}</p>
       <div class="acciones"><button type="button" class="btn btn-2" id="aj-copia">Guardar mis recuerdos</button><label class="btn btn-2" for="aj-recuperar">Recuperar una copia</label></div>
       <input type="file" id="aj-recuperar" accept="application/json,.json" class="sr-only">
       <div class="acciones"><button type="button" class="btn btn-2" id="aj-bajar">Descargar las fotos para verlas sin internet</button></div>
+      <p class="ayuda">Son unos 25 MB: mejor con wifi. Las fotos pequeñas de cada parador se guardan solas, sin que hagas nada.</p>
       <p class="ayuda" id="aj-msg" aria-live="polite"></p></section>
     <section class="aj-sec"><h3>Instalar en el iPhone</h3>
       ${IK.instalada() ? `<p class="aviso-ok">✓ Ya la estás usando como app instalada.</p>` : `<button type="button" class="btn btn-2 btn-ancho" id="aj-instalar">📲 Cómo añadirla a la pantalla de inicio</button>`}</section>
@@ -1289,6 +1624,15 @@ function abrirAjustes(){
     $$(`#dlg .opciones button[data-g="${b.dataset.g}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); if (ruta() === "#mapa") puntosMapa(); });
   $("#aj-nombre").onchange = e => { S.nombre = e.target.value.trim(); guardar(); if (ruta() === "#inicio" || ruta() === "") render(); };
   $("#aj-copia").onclick = guardarCopia;
+  (async () => {                                                            // ¿ha marcado el iPhone los datos como protegidos?
+    const el = $("#aj-proteccion"); if (!el) return;
+    try {
+      let ya = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null;
+      if (ya === false && navigator.storage.persist) ya = await navigator.storage.persist();
+      el.textContent = ya === true ? "✓ El iPhone ha marcado tus datos como protegidos: no los borrará por falta de espacio."
+        : ya === false ? "El iPhone todavía no ha marcado tus datos como protegidos (lo decide él, y es más fácil si la app está en la pantalla de inicio). Por eso conviene hacer copias." : "";
+    } catch(e){}
+  })();
   $("#aj-recuperar").onchange = e => recuperarCopia(e.target.files[0]);
   $("#aj-bajar").onclick = bajarFotos;
   const ins = $("#aj-instalar"); if (ins) ins.onclick = () => { cerrarVentana(); IK.abrirInstalar(); };
@@ -1317,9 +1661,22 @@ async function guardarCopia(){
     const file = new File([blob, "]}"], nombre, {type: "application/json"});
     const nS = nVisitados(), nF = fotos.length;
     const puedeCompartir = !!(navigator.canShare && navigator.canShare({files: [file]}));
+    // Un solo toque: si la copia ha tardado poco, el iPhone aún deja abrir «Guardar en Archivos» sin pedir otro toque.
+    // Si no lo deja (copias con muchas fotos), sale la ventana de siempre con «Guardar la copia».
+    let avisoCancelada = "";
+    if (puedeCompartir){
+      try {
+        await navigator.share({files: [file], title: "Copia de Mis Paradores"});
+        apuntarCopia(); cerrarVentana(true);
+        const u = $("#aj-ultima"); if (u) u.textContent = "Última copia: " + new Date().toLocaleDateString("es-ES") + ".";
+        aviso("✓ Copia guardada.");
+        if (ruta() === "#inicio" || ruta() === "") pintarInicio($("#main"));
+        return;
+      } catch(e){ if (e && e.name === "AbortError") avisoCancelada = "Todavía no se ha guardado. Toca el botón para intentarlo otra vez."; }
+    }
     ventana(`<h2>Tu copia está lista</h2><p>Lleva ${nS} ${nS === 1 ? "sello" : "sellos"} y ${nF} ${nF === 1 ? "foto" : "fotos"} tuyas.</p>
       ${puedeCompartir ? `<p>Toca el botón y, en la lista que sale, elige <b>«Guardar en Archivos»</b> y después <b>iCloud Drive</b>. También puedes enviártela por correo.</p>` : `<p>Toca el botón para descargar el archivo y guárdalo en un sitio seguro.</p>`}
-      <p id="cp-res" role="status"></p>
+      <p id="cp-res" role="status">${avisoCancelada}</p>
       <div class="acciones"><button type="button" class="btn btn-1" id="cp-guardar">${puedeCompartir ? "Guardar la copia" : "Descargar la copia"}</button><button type="button" class="btn btn-2" data-cierra>Ahora no</button></div>`, "Tu copia está lista");
     $("#cp-guardar").onclick = async () => {
       const res = $("#cp-res");
@@ -1350,7 +1707,8 @@ async function guardarCopia(){
 function limpiarDatos(d){
   const ob = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
   const txt = (x, max) => typeof x === "string" ? x.slice(0, max) : "";
-  const r = {nombre: txt(d.nombre, 40).trim(), nombreAsk: true, v: {}, quiero: {}, rec: {}, top: [], prox: null};
+  d = migrar(Object.assign({}, d));                                       // una copia de un esquema anterior se pone al día
+  const r = {nombre: txt(d.nombre, 40).trim(), nombreAsk: true, esq: ESQUEMA, v: {}, quiero: {}, rec: {}, top: [], prox: null};
   for (const [id, v] of Object.entries(ob(d.v))){
     if (!PID[id] || !v || typeof v !== "object") continue;
     r.v[id] = {f: typeof v.f === "string" && /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(v.f) ? v.f : "", con: txt(v.con, 80).trim(), nota: txt(v.nota, 4000).trim(), rin: txt(v.rin, 120).trim(), plato: txt(v.plato, 120).trim(), t: Number.isFinite(+v.t) && +v.t > 0 ? +v.t : Date.now()};
@@ -1381,7 +1739,10 @@ async function reemplazarFotos(L){
 async function recuperarCopia(file){
   const msg = $("#aj-msg"); if (!file) return;
   let d, nuevo;
-  try { d = JSON.parse(await file.text()); if (!d || d.app !== "paradores" || !d.datos || typeof d.datos !== "object") throw 0; nuevo = limpiarDatos(d.datos); }
+  try { d = JSON.parse(await file.text()); if (!d || d.app !== "paradores" || !d.datos || typeof d.datos !== "object") throw 0; }
+  catch(e){ msg.textContent = "Ese archivo no es una copia de Mis Paradores."; $("#aj-recuperar").value = ""; return; }
+  if (d.datos.esq > ESQUEMA){ msg.textContent = "Esa copia es de una versión más nueva de la app. Busca actualizaciones en Ajustes y vuelve a probar."; $("#aj-recuperar").value = ""; return; }
+  try { nuevo = limpiarDatos(d.datos); }
   catch(e){ msg.textContent = "Ese archivo no es una copia de Mis Paradores."; $("#aj-recuperar").value = ""; return; }
   const fecha = new Date(d.fecha), nf = Array.isArray(d.fotos) ? d.fotos.length : 0;
   ventana(`<h2>¿Recuperar la copia?</h2><p>La copia ${isNaN(fecha) ? "" : "es del " + esc(fecha.toLocaleDateString("es-ES")) + " y "}tiene ${Object.keys(nuevo.v).length} sellos y ${nf} fotos tuyas.</p><p>Lo que tienes ahora en la app se sustituirá por lo de la copia.</p>
@@ -1405,12 +1766,12 @@ async function recuperarCopia(file){
 }
 async function bajarFotos(){
   const msg = $("#aj-msg"), b = $("#aj-bajar"); b.disabled = true; copiando = true;
-  const L = []; P.forEach(p => fotosDel(p).forEach((f, i) => { L.push(fotoUrl(f, 500)); if (i === 0) L.push(fotoUrl(f, 960)); }));
+  const L = []; P.forEach(p => fotosDel(p).forEach((f, i) => { L.push(fotoSrc(f, 500)); if (i === 0) L.push(fotoSrc(f, 960)); }));
   let n = 0, mal = 0;
   const bajar = async u => {
     for (let intento = 0; intento < 3; intento++){
       try { const r = await fetch(u, {mode: "cors"}); if (r.ok){ await r.blob(); return true; } } catch(e){}
-      await new Promise(ok => setTimeout(ok, 2000 * (intento + 1)));       // Wikimedia pide ir con calma
+      await new Promise(ok => setTimeout(ok, 1500 * (intento + 1)));       // un momento antes de reintentar
     }
     return false;
   };
@@ -1454,3 +1815,23 @@ IK.autoActualizar({version: VERSION, enDibujo: enCurso});
   if (vista && IK.verCmp(VERSION, vista) > 0) setTimeout(() => verNovedades(vista), 700);
 })();
 if (IK.EN_WEB && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {}));
+
+// En segundo plano, con la app quieta, se guardan las fotos pequeñas de cada parador (unos 3 MB, una sola vez) para que
+// sellos, listas y juegos salgan al momento aunque no haya cobertura. No se hace si el iPhone tiene activado el ahorro de datos.
+(function(){
+  if (!IK.EN_WEB || !("serviceWorker" in navigator) || !window.caches || store.get("paradores-precarga", 0) === 1) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+  const L = P.filter(p => p.abierto).map(p => fotosDel(p)[0]).filter(f => f && f.l).map(f => fotoLocal(f, 480));
+  async function bajar(){
+    if (!navigator.serviceWorker.controller) return;                 // hasta que el service worker no controle la página, no se guardaría nada
+    let mal = 0;
+    for (let i = 0; i < L.length; i += 3){
+      if (copiando || enCurso()) { mal++; break; }
+      const r = await Promise.all(L.slice(i, i + 3).map(u => fetch(u).then(x => x.ok).catch(() => false)));
+      mal += r.filter(x => !x).length;
+      await new Promise(ok => setTimeout(ok, 150));
+    }
+    if (!mal) store.set("paradores-precarga", 1);
+  }
+  setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 0)))(bajar), 8000);
+})();

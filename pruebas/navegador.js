@@ -9,7 +9,7 @@ const RAIZ = path.join(__dirname, "..");
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "paradores-"));
 for (const f of fs.readdirSync(RAIZ)) if (!["node_modules", ".git"].includes(f)) fs.cpSync(path.join(RAIZ, f), path.join(TMP, f), { recursive: true });
 execFileSync("node", [path.join(TMP, "herramientas/construir.js"), "--permitir-pendiente"], { stdio: "pipe" });
-const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".jpg": "image/jpeg" };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split("?")[0]); const f = path.join(TMP, u === "/" ? "index.html" : u);
   fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); r.end(b); } }); });
 
@@ -39,7 +39,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
 
 (async () => {
   await new Promise(r => srv.listen(0, "127.0.0.1", r));
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {});
   try {
     // 1. Pantallas: sin errores, axe, tamaños, desbordes, en claro y oscuro y en dos móviles
     for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }]) for (const tema of ["light", "dark"]) {
@@ -73,7 +73,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await ir(pg, "#p/ferrol"); await pg.waitForTimeout(400);
       await pg.waitForTimeout(400); const f = await pg.$$eval(".fotos img", L => L.filter(i => i.getBoundingClientRect().left < innerWidth).map(i => i.crossOrigin + ":" + (i.complete && i.naturalWidth > 0))); ok(f.length > 0 && f.every(x => x === "anonymous:true"), "las fotos se piden con CORS y cargan: " + f.join(","));
       await pg.click("#abrir-ajustes"); ok((await pg.textContent(".dlg-c")).includes("se usa con su autorización"), "Ajustes dice que el logotipo se usa con autorización");
-      const mail = await pg.$eval('a[href^="mailto:"]', a => a.href); ok(/mailto:.+@.+\?subject=Mis%20Paradores%201\./.test(mail), "el contacto es un mailto: " + mail);
+      const mail = await pg.$eval('a[href^="mailto:"]', a => a.href); ok(/mailto:.+@.+\?subject=Mis%20Paradores%20\d/.test(mail), "el contacto es un mailto: " + mail);
       ok(!(await pg.content()).includes("github.com/indalo-apps/paradores/issues"), "ya no hay enlace a GitHub issues");
       await pg.context().close(); }
 
@@ -173,8 +173,26 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       ok((await pg.textContent("#cp-res")).includes("Todavía no se ha guardado") && !!(await pg.$("#cp-guardar")), "si cancela la hoja, lo dice y deja volver a intentarlo");
       ok(!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "cancelar no apunta la copia");
       await pg.evaluate(() => { window.__cancela = false; }); await pg.click("#cp-guardar"); await pg.waitForTimeout(300);
-      ok((await pg.evaluate(() => window.__comp.length)) === 2 && /copia .*\.json$/.test(await pg.evaluate(() => window.__comp[1])), "se comparte un archivo .json");
+      ok((await pg.evaluate(() => window.__comp.length)) === 3 && /copia .*\.json$/.test(await pg.evaluate(() => window.__comp[2])), "se comparte un archivo .json (1.ª vez directa y cancelada, 2.ª con el botón y cancelada, 3.ª buena)");
       ok(!!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))) && !(await pg.$("#dlg")), "al guardar de verdad se apunta y se cierra");
+      await pg.context().close(); }
+
+    // 8b1. Un solo toque: si el iPhone deja compartir enseguida, la copia se guarda sin segunda ventana
+    { const pg = await pagina(browser, { estado: ESTADO(4) });
+      await pg.evaluate(() => { window.__comp = []; Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+        Object.defineProperty(navigator, "share", { value: async d => { window.__comp.push(d.files[0].name); }, configurable: true }); });
+      await pg.click("#ir-copia"); await pg.waitForTimeout(600);
+      ok((await pg.evaluate(() => window.__comp.length)) === 1 && !(await pg.$("#cp-guardar")) && !(await pg.$("#dlg")), "con un solo toque se abre la hoja de compartir y no sale segunda ventana");
+      ok((await aviso(pg)).includes("Copia guardada") && !!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "avisa «Copia guardada» y apunta la copia");
+      await pg.context().close(); }
+    // 8b1b. Si el iPhone no deja compartir sin otro toque (NotAllowedError), sale la ventana de siempre con el botón
+    { const pg = await pagina(browser, { estado: ESTADO(4) });
+      await pg.evaluate(() => { window.__comp = []; Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+        Object.defineProperty(navigator, "share", { value: async d => { window.__comp.push(1); if (window.__comp.length === 1){ const e = new Error("gesto"); e.name = "NotAllowedError"; throw e; } }, configurable: true }); });
+      await pg.click("#ir-copia"); await pg.waitForSelector("#cp-guardar");
+      ok(!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))) && !(await pg.textContent("#cp-res")).trim(), "sin permiso para compartir al instante, sale «Guardar la copia» y no se apunta nada");
+      await pg.click("#cp-guardar"); await pg.waitForTimeout(300);
+      ok((await pg.evaluate(() => window.__comp.length)) === 2 && !!(await pg.evaluate(() => localStorage.getItem("paradores-copia"))), "con el botón sí se comparte y se apunta");
       await pg.context().close(); }
 
     // 8b2. Con sello, el círculo se rellena con la foto del parador; sin sello, no
@@ -500,13 +518,14 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
       await ctx.close(); }
     { // 14. Versión 1.21: el sello nunca queda vacío mientras carga la foto; la ficha y la animación usan la foto ya cargada; botón «Quitar el sello»
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
-      await ctx.route("https://upload.wikimedia.org/**", async r => { if (/\/330px-/.test(r.request().url())) return; r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }); });
+      await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }));
+      await ctx.route("**/fotos/*-480.webp", () => {});                         // la foto pequeña propia no llega nunca (se queda esperando)
       await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(2));
       const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/#pasaporte`, { waitUntil: "domcontentloaded" }); await pg.waitForSelector("h1"); await pg.waitForTimeout(400);
       ok(await pg.$eval('.sello-btn[data-id="ferrol"] .ic-tipo', e => getComputedStyle(e).display !== "none"), "mientras la foto del sello no llega, se ve el dibujo (el sello no queda vacío)");
       await ir(pg, "#p/cuenca"); await pg.click("#poner"); await pg.waitForTimeout(400);
       const src = await pg.evaluate(() => [".estampa", "#caja-visita"].map(s => (document.querySelector(s + " .foto-sello") || {}).src || ""));
-      ok(src.every(u => /\/960px-/.test(u)), "la ficha y la animación usan la foto grande, la que ya se ve en la ficha: " + src.map(u => u.split("/").pop()).join(", "));
+      ok(src.every(u => /-960\.webp$/.test(u)), "la ficha y la animación usan la foto grande propia, la que ya se ve en la ficha: " + src.map(u => u.split("/").pop()).join(", "));
       ok(await pg.$eval("#caja-visita .sello-w", e => e.classList.contains("con-img")), "con la foto cargada, el sello de la ficha se rellena con ella");
       await pg.waitForFunction(() => !document.querySelector(".estampa"), null, { timeout: 4000 });
       ok((await pg.textContent("#quitar-sello")).includes("Quitar el sello"), "en «Mi sello» hay un botón para quitar el sello");
@@ -556,6 +575,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
     { // Una foto que no carga: hueco con aviso, nunca la imagen rota; y en un juego se cambia la pregunta
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
       await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 429, body: "" }));
+      await ctx.route("**/fotos/*", r => r.fulfill({ status: 404, body: "" }));
       await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(2));
       const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${srv.address().port}/#p/ferrol`); await pg.waitForSelector("h1"); await pg.waitForTimeout(800);
       const ff = await pg.evaluate(() => ({ rotas: [...document.querySelectorAll(".fotos img")].filter(i => i.getBoundingClientRect().left < innerWidth).length, huecos: document.querySelectorAll(".fotos .foto-falta").length, txt: (document.querySelector(".foto-falta") || {}).textContent || "" }));
@@ -584,6 +604,146 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
         const cortes = await p3.evaluate(() => [...document.querySelectorAll(".atajos .btn span")].filter(s => s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5 || s.scrollWidth > s.parentNode.clientWidth).map(s => s.textContent));
         ok(!cortes.length, "a 320 px" + (letra ? " y letra muy grande" : "") + " no se parte ninguna palabra de los atajos: " + cortes.join(", ")); }
       await p3.context().close(); }
+
+    // ===== Versión 2.0 =====
+    const PUERTO = () => srv.address().port;
+    const contextoFotos = async (vp, extra = {}) => { const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" }, extra)); return ctx; };
+    { // 15a. Fotos propias: dentro de la app, con medidas, y sin pedir nada a Wikimedia
+      const ctx = await contextoFotos(); const wiki = [];
+      await ctx.route("https://upload.wikimedia.org/**", r => { wiki.push(r.request().url()); r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }); });
+      await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(2));
+      const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${PUERTO()}/#p/ferrol`); await pg.waitForSelector("h1"); await pg.waitForTimeout(900);
+      const im = await pg.evaluate(() => [...document.querySelectorAll(".fotos img")].map(i => ({ src: i.getAttribute("src"), w: +i.getAttribute("width"), h: +i.getAttribute("height"), ss: i.getAttribute("srcset") || "", carga: i.complete && i.naturalWidth > 0 })));
+      ok(im.length >= 3 && im.every(x => /^fotos\/ferrol-\d-960\.webp$/.test(x.src)), "las fotos de la ficha son las propias (fotos/…-960.webp): " + im.map(x => x.src).join(", "));
+      ok(im.every(x => x.w > 0 && x.h > 0 && /480w/.test(x.ss) && /960w/.test(x.ss)), "llevan ancho, alto y srcset de 480 y 960");
+      ok(im[0].carga, "la primera foto propia carga de verdad");
+      for (const h of ["#inicio", "#pasaporte", "#mapa", "#jugar"]){ await ir(pg, h); await pg.waitForTimeout(400); }
+      const sel = await pg.evaluate(() => 0); await ir(pg, "#pasaporte"); await pg.waitForTimeout(500);
+      const ss = await pg.$$eval(".sello-btn.hecho img.foto-sello", L => L.map(i => i.getAttribute("src")));
+      ok(ss.length === 2 && ss.every(u => /^fotos\/.*-480\.webp$/.test(u)), "los sellos usan la foto propia pequeña: " + ss.join(", "));
+      ok(wiki.length === 0, "con las fotos propias no se pide nada a Wikimedia: " + wiki.length);
+      await ctx.close(); }
+    { // 15b. Si la foto propia falla, se usa la de Wikimedia (y nunca queda un hueco si esa sí llega)
+      const ctx = await contextoFotos(); const wiki = [];
+      await ctx.route("https://upload.wikimedia.org/**", r => { wiki.push(r.request().url()); r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }); });
+      await ctx.route("**/fotos/*", r => r.fulfill({ status: 404, body: "" }));
+      await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(2));
+      const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${PUERTO()}/#p/ferrol`); await pg.waitForSelector("h1"); await pg.waitForTimeout(1200);
+      const r = await pg.evaluate(() => ({ huecos: document.querySelectorAll(".fotos .foto-falta").length, wk: [...document.querySelectorAll(".fotos img")].filter(i => /upload\.wikimedia\.org/.test(i.src)).length, sello: (document.querySelector("#caja-visita .foto-sello") || {}).src || "" }));
+      ok(r.huecos === 0 && r.wk >= 1 && wiki.length >= 1, "foto propia caída: sale la de Wikimedia, sin huecos: " + JSON.stringify(r));
+      ok(/upload\.wikimedia\.org/.test(r.sello) && await pg.$eval("#caja-visita .sello-w", e => e.classList.contains("con-img")), "el sello también cae a Wikimedia y se rellena: " + r.sello.slice(0, 60));
+      await ctx.close(); }
+    { // 15c. Esquema versionado
+      let pg = await pagina(browser, { estado: ESTADO(2) });
+      let r = await pg.evaluate(() => ({ esq: S.esq, ESQ: ESQUEMA, g: JSON.parse(localStorage.getItem("paradores-v1")), b: JSON.parse(localStorage.getItem("paradores-v1-esq1") || "null") }));
+      ok(r.esq === r.ESQ && r.ESQ >= 2 && r.g.esq === r.ESQ, "datos sin esquema (de la 1.x) se ponen al día y se guardan con su esquema: " + JSON.stringify([r.esq, r.g.esq]));
+      ok(r.b && r.b.esq === undefined && Object.keys(r.b.v).length === 2 && r.b.v.ferrol.nota === "Una nota", "antes de migrar se guarda aparte lo que había");
+      await pg.context().close();
+      pg = await pagina(browser, { estado: Object.assign(ESTADO(2), { esq: 99, campoNuevo: "x" }) });
+      r = await pg.evaluate(() => ({ esq: S.esq, g: JSON.parse(localStorage.getItem("paradores-v1")), b: localStorage.getItem("paradores-v1-esq99") }));
+      ok(r.esq === 99 && r.g.esq === 99 && r.g.campoNuevo === "x" && !r.b, "datos de un esquema más nuevo no se tocan");
+      await pg.evaluate(() => { S.nombre = "Luis"; guardar(); });
+      r = await pg.evaluate(() => JSON.parse(localStorage.getItem("paradores-v1"))); ok(r.esq === 99 && r.campoNuevo === "x" && r.nombre === "Luis", "al guardar, no se pierde lo que no se conoce ni se baja el esquema");
+      await subirCopia(pg, { app: "paradores", version: "9.9", fecha: new Date().toISOString(), datos: { esq: 99, nombre: "A", v: {} }, fotos: [] });
+      ok((await pg.textContent("#aj-msg")).includes("versión más nueva") && !(await pg.$("#si-rec")), "una copia de un esquema más nuevo se rechaza con un aviso claro");
+      await pg.context().close();
+      pg = await pagina(browser, { estado: ESTADO(1) });
+      await subirCopia(pg, { app: "paradores", version: "1.0", fecha: new Date().toISOString(), datos: { nombre: "Ana", v: { ferrol: { f: "2024-05", con: "Juan", nota: "Bonito", t: 5 } } }, fotos: [] });
+      await pg.click("#si-rec"); await pg.waitForTimeout(400);
+      r = await pg.evaluate(() => ({ esq: S.esq, g: JSON.parse(localStorage.getItem("paradores-v1")).esq, v: Object.keys(S.v).join() }));
+      ok(r.esq === 2 && r.g === 2 && r.v === "ferrol", "una copia antigua (sin esquema) se recupera y queda con el esquema actual: " + JSON.stringify(r));
+      await pg.context().close(); }
+    { // 15d. Protección de los datos
+      const ctx = await contextoFotos();
+      await ctx.addInitScript(() => { window.__persist = 0; window.__sipersist = true; window.__ya = false;
+        Object.defineProperty(navigator, "storage", { configurable: true, value: { persist: async () => { window.__persist++; return window.__sipersist; }, persisted: async () => window.__ya } }); });
+      await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); }, ESTADO(2));
+      const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${PUERTO()}/#inicio`); await pg.waitForSelector("h1"); await pg.waitForTimeout(300);
+      const p0 = await pg.evaluate(() => window.__persist); ok(p0 >= 1, "al abrir la app pide al iPhone que proteja los datos");
+      await pg.evaluate(() => { S.nombre = "Luis"; guardar(); guardar(); guardar(); });
+      const p1 = await pg.evaluate(() => window.__persist); ok(p1 - p0 <= 1, "al guardar lo pide como mucho una vez más por sesión: " + (p1 - p0));
+      await pg.click("#abrir-ajustes"); await pg.waitForTimeout(300);
+      ok((await pg.textContent("#aj-proteccion")).includes("marcado tus datos como protegidos") && !(await pg.textContent("#aj-proteccion")).includes("todavía no"), "Ajustes dice que los datos están protegidos cuando el iPhone lo concede");
+      await pg.evaluate(() => { window.__sipersist = false; }); await pg.keyboard.press("Escape"); await pg.click("#abrir-ajustes"); await pg.waitForTimeout(300);
+      ok((await pg.textContent("#aj-proteccion")).includes("todavía no ha marcado"), "y avisa con claridad cuando no los protege");
+      await ctx.close(); }
+    { // 15e. Mapa: círculos con número al alejar, el próximo parador y la leyenda
+      const pg = await pagina(browser, { estado: ESTADO(2) }); await ir(pg, "#mapa"); await pg.waitForTimeout(400);
+      const c = await pg.evaluate(() => ({ g: document.querySelectorAll("#m-puntos .m-g").length, suma: [...document.querySelectorAll("#m-puntos .m-g")].reduce((t, g) => t + +g.dataset.n, 0), sueltos: document.querySelectorAll("#m-puntos .m-p").length, total: P.filter(p => p.x != null).length }));
+      ok(c.g > 0 && c.suma + c.sueltos === c.total, "con toda España hay círculos con número y no se pierde ningún parador: " + JSON.stringify(c));
+      const vb0 = await pg.$eval("#mapa-svg", e => e.viewBox.baseVal.width);
+      const caja = await pg.$eval("#m-puntos .m-g circle.f", e => { e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+      await pg.mouse.click(caja[0], caja[1]); await pg.waitForTimeout(250);
+      const vb1 = await pg.$eval("#mapa-svg", e => e.viewBox.baseVal.width); ok(vb1 < vb0 * .8, "tocar un círculo con número acerca el mapa a esos paradores: " + vb0.toFixed(0) + " → " + vb1.toFixed(0));
+      const c2 = await pg.evaluate(() => ({ g: document.querySelectorAll("#m-puntos .m-g").length, suma: [...document.querySelectorAll("#m-puntos .m-g")].reduce((t, g) => t + +g.dataset.n, 0) }));
+      ok(c2.suma < c.suma || c2.g < c.g || c2.suma === 0, "al acercar, los paradores se van separando: " + JSON.stringify([c, c2]));
+      await pg.click("#z-todo"); await pg.waitForTimeout(150);
+      ok(!(await pg.textContent(".leyenda")).includes("Mi próximo parador"), "sin próximo parador, la leyenda no lo nombra");
+      await pg.evaluate(() => { S.prox = { id: "cuenca", f: "" }; }); await ir(pg, "#mapa"); await pg.evaluate(() => render()); await pg.waitForTimeout(200);
+      ok((await pg.$$("#m-puntos .m-p.prox .px, #m-puntos .m-g.prox")).length === 1 && (await pg.textContent(".leyenda")).includes("Mi próximo parador"), "el próximo parador lleva un rombo dorado y sale en la leyenda");
+      await pg.evaluate(() => { VB = [0, 0, MAPA.W / 6, MAPA.H / 6]; puntosMapa(); });
+      ok(await pg.evaluate(() => [...document.querySelectorAll("#m-puntos .m-g")].every(g => +g.dataset.n >= 2)), "con el máximo acercamiento solo quedan círculos si hay paradores en el mismo sitio");
+      await pg.context().close(); }
+    { // 15f. Transición entre pantallas (y sin ella con «Reducir movimiento»)
+      for (const reducir of [false, true]){
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: reducir ? "reduce" : "no-preference" });
+        await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }));
+        await ctx.addInitScript(e => { if (!localStorage.getItem("paradores-v1")) localStorage.setItem("paradores-v1", JSON.stringify(e)); window.__vt = []; const o = document.startViewTransition && document.startViewTransition.bind(document);
+          if (o) document.startViewTransition = f => { window.__vt.push(document.documentElement.dataset.dir); return o(f); }; }, ESTADO(2));
+        const pg = await ctx.newPage(); await pg.goto(`http://127.0.0.1:${PUERTO()}/#inicio`); await pg.waitForSelector("h1");
+        await ir(pg, "#pasaporte"); await pg.waitForTimeout(500); await ir(pg, "#p/ferrol"); await pg.waitForTimeout(500); await ir(pg, "#pasaporte"); await pg.waitForTimeout(500);
+        const vt = await pg.evaluate(() => ({ llamadas: window.__vt, h1: document.querySelector("main h1").textContent, dir: document.documentElement.dataset.dir || "", soporta: !!document.startViewTransition }));
+        if (reducir) ok(vt.llamadas.length === 0 && /Mi pasaporte/.test(vt.h1), "con «Reducir movimiento» no hay transición y la navegación funciona: " + JSON.stringify(vt));
+        else if (vt.soporta){ ok(vt.llamadas.join() === "adelante,atras" && /Mi pasaporte/.test(vt.h1) && vt.dir === "", "sin «Reducir movimiento»: transición hacia delante al entrar en la ficha y hacia atrás al volver; ninguna entre pestañas; no queda nada colgado: " + JSON.stringify(vt));
+          await ir(pg, "#pasaporte"); await pg.evaluate(() => render()); ok((await pg.evaluate(() => window.__vt.length)) === 2, "repintar la misma pantalla no lleva transición"); }
+        await ctx.close(); } }
+    { // 15g. Tinta del sello y portada del pasaporte
+      const pg = await pagina(browser, { estado: ESTADO(2) }); await ir(pg, "#p/ferrol"); await pg.waitForTimeout(300);
+      const t = await pg.evaluate(() => { const s = document.querySelector("#caja-visita svg.sello"), cs = getComputedStyle(s); return { cls: s.classList.contains("tinta"), mask: cs.maskImage || cs.webkitMaskImage || "" }; });
+      ok(t.cls && /tinta\.png/.test(t.mask), "el sello de la ficha lleva la textura de tinta: " + JSON.stringify(t));
+      await ir(pg, "#pasaporte"); await pg.waitForTimeout(300);
+      ok((await pg.$$(".sello-btn svg.tinta")).length === 0, "en las listas no hay textura (para que el desplazamiento vaya fluido)");
+      const po = await pg.evaluate(() => ({ h1: document.querySelector(".portada h1").textContent, n: document.querySelector(".portada-c b").textContent, nom: document.querySelector(".portada-n").textContent, pags: document.querySelectorAll(".grupo .pag-n").length, sub: !!document.querySelector("#pas-sub") }));
+      ok(po.h1 === "Mi pasaporte" && po.n === "2" && /Ana/.test(po.nom) && po.pags > 5 && po.sub, "portada del pasaporte con su título, el nombre y los sellos, y páginas numeradas: " + JSON.stringify(po));
+      await pg.click('.sello-btn[data-id="cadiz"]'); await pg.waitForTimeout(100);
+      await pg.context().close(); }
+    { // 15h. Textos hostiles de la usuaria: nunca se convierten en código
+      const X = '"><img src=x onerror="window.__xss=1"><svg onload="window.__xss=1"><b id="inyectado">x</b>&amp;<script>window.__xss=1</script>';
+      const reg = () => ({ f: "2024-05", con: X, nota: X, rin: X, plato: X, t: Date.now() });
+      const estado = { nombre: X, nombreAsk: true, quiero: {}, rec: {}, top: ["ferrol"], prox: null, v: Object.fromEntries(["ferrol", "gredos", "cadiz", "ronda", "granada", "cuenca"].map(id => [id, reg()])) };
+      const pg = await pagina(browser, { estado });
+      for (const h of ["#inicio", "#pasaporte", "#mapa", "#viajes", "#medallas", "#cifras", "#p/ferrol", "#jugar", "#juego/recuerdos", "#juego/antes", "#juego/donde"]){
+        await ir(pg, h); await pg.waitForTimeout(350);
+        const r = await pg.evaluate(() => ({ x: window.__xss === 1, iny: !!document.getElementById("inyectado"), imgs: document.querySelectorAll("img[src='x'], [onerror*='__xss'], [onload*='__xss']").length }));
+        ok(!r.x && !r.iny && !r.imgs, `texto hostil en ${h}: no se ejecuta ni se inserta (${JSON.stringify(r)})`); }
+      await pg.click("#abrir-ajustes"); await pg.waitForTimeout(250);
+      ok((await pg.$eval("#aj-nombre", e => e.value)) === X && !(await pg.$("#dlg #inyectado")), "en Ajustes el nombre hostil queda como texto");
+      await pg.keyboard.press("Escape"); await ir(pg, "#p/ferrol"); await pg.click("#editar"); await pg.waitForTimeout(250);
+      const ed = await pg.evaluate(() => ({ iny: !!document.getElementById("inyectado"), x: window.__xss === 1, vals: [...document.querySelectorAll("#dlg input, #dlg textarea")].map(e => e.value).filter(v => v === '"><img src=x onerror="window.__xss=1"><svg onload="window.__xss=1"><b id="inyectado">x</b>&amp;<script>window.__xss=1</script>').length }));
+      ok(!ed.iny && !ed.x && ed.vals >= 3, "al editar la ficha, los campos conservan el texto tal cual y no se inserta nada: " + JSON.stringify(ed));
+      await pg.keyboard.press("Escape");
+      const tj = await pg.evaluate(() => { const d = cifras(null), svg = tarjetaSVG(d), doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+        return { error: !!doc.querySelector("parsererror"), raros: doc.querySelectorAll("img, script, [onload], [onerror]").length, texto: doc.documentElement.textContent.includes("El pasaporte de ") }; });
+      ok(!tj.error && tj.raros === 0 && tj.texto, "la tarjeta para compartir sigue siendo un SVG válido con el nombre hostil: " + JSON.stringify(tj));
+      ok(!(await pg.evaluate(() => window.__xss === 1)) && pg.errores.length === 0, "nada se ha ejecutado ni ha dado errores: " + pg.errores.join(" | "));
+      await pg.context().close(); }
+    { // 15i. Service worker de verdad: se instala, la app se abre sin conexión y las fotos guardadas salen sin red
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "allow" });
+      await ctx.route("https://upload.wikimedia.org/**", r => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG }));
+      const pg = await ctx.newPage(); pg.errores = []; pg.on("pageerror", e => pg.errores.push(e.message));
+      await pg.goto(`http://127.0.0.1:${PUERTO()}/#pasaporte`); await pg.waitForSelector("h1");
+      await pg.evaluate(async () => { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; });
+      await pg.reload(); await pg.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
+      const cs = await pg.evaluate(async () => { const k = await caches.keys(), c = await caches.open(k.find(x => /^paradores-\d/.test(x))); return { k, n: (await c.keys()).map(r => r.url.split("/").pop()) }; });
+      ok(cs.n.includes("index.html") && cs.n.some(x => /^app\.[0-9a-f]{8}\.js$/.test(x)) && cs.n.some(x => /^datos\.[0-9a-f]{8}\.js$/.test(x)) && cs.n.some(x => /^app\.[0-9a-f]{8}\.css$/.test(x)), "al instalarse guarda la página y sus tres archivos con huella: " + cs.n.join(", "));
+      await pg.evaluate(() => fetch("fotos/ferrol-1-480.webp").then(r => r.blob()));
+      await ctx.setOffline(true);
+      await pg.reload(); await pg.waitForSelector("h1", { timeout: 8000 });
+      ok(/Mi pasaporte/.test(await pg.textContent("main h1")), "sin conexión la app se abre desde la copia guardada");
+      ok((await pg.evaluate(() => fetch("fotos/ferrol-1-480.webp").then(r => r.ok).catch(() => false))), "una foto propia ya vista sale sin conexión");
+      ok((await pg.evaluate(() => fetch("fotos/ferrol-2-960.webp").then(r => r.ok).catch(() => false))) === false, "una foto que no se ha visto no sale sin conexión (y no se inventa)");
+      ok(pg.errores.length === 0, "sin errores de la página: " + pg.errores.join(" | "));
+      await ctx.close(); }
   } catch(e){ mal++; console.log("  ✗ la prueba se ha parado: " + (e.stack || e)); }
   await browser.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true });
   console.log(`navegador: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

@@ -4,6 +4,12 @@ El pasaporte de Paradores de Ana: un sello por cada parador visitado (con fecha,
 
 Publicada en **https://indalo-apps.github.io/paradores/**
 
+## Estructura (desde la 2.0)
+
+- `src/modulos/01…13-*.js`: el código de la app, partido por temas; el constructor los une en un solo `app.<hash>.js`.
+- `datos/`: paradores, mapa y `fotos-locales.json`. `fotos/`: fotos propias en WebP (480 y 960 px), generadas con `python3 herramientas/fotos.py`.
+- `datos.<hash>.js`, `app.<hash>.css` y `app.<hash>.js` llevan el hash en el nombre y se cachean aparte; `index.html` queda en 2 KB.
+
 ## Cómo sacar una versión nueva
 
 1. Cambiar el código en `src/` (los datos en `datos/`, que se generan con `herramientas/datos.py` y `herramientas/mapa.mjs`).

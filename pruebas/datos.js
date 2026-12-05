@@ -4,7 +4,8 @@ const R = p => path.join(__dirname, "..", p), leer = p => fs.readFileSync(R(p), 
 let mal = 0, bien = 0;
 const ok = (c, t) => { if (c) bien++; else { mal++; console.log("  ✗ " + t); } };
 
-const D = JSON.parse(leer("datos/paradores.json")), app = leer("src/app.js");
+const modulosApp = () => fs.readdirSync(R("src/modulos")).filter(f => f.endsWith(".js")).sort().map(f => leer("src/modulos/" + f)).join("");
+const D = JSON.parse(leer("datos/paradores.json")), app = modulosApp();
 const ids = D.map(p => p.id);
 ok(D.length === 101, "hay 101 paradores (" + D.length + ")");
 ok(new Set(ids).size === ids.length, "ids repetidos");
@@ -36,18 +37,57 @@ for (const [id, h] of Object.entries(H)){
 }
 const fn = D.flatMap(p => p.fotos.map(f => f.f)); ok(new Set(fn).size === fn.length, "fotos repetidas");
 
+// Fotos propias: cada foto de datos/paradores.json tiene sus dos WebP y sus medidas
+const LOC = JSON.parse(leer("datos/fotos-locales.json"));
+for (const p of D) for (const f of p.fotos){
+  const L = LOC[f.f];
+  ok(L && /^[a-z0-9-]+$/.test(L.l) && L.an > 300 && L.al > 200, p.id + ": falta la foto propia de " + f.f);
+  if (!L) continue;
+  for (const w of [480, 960]){ const a = `fotos/${L.l}-${w}.webp`; ok(fs.existsSync(R(a)) && fs.statSync(R(a)).size > 3000 && fs.statSync(R(a)).size < 500000, "foto propia ausente o de tamaño raro: " + a); }
+}
+ok(new Set(Object.values(LOC).map(x => x.l)).size === Object.keys(LOC).length, "nombres de fotos propias repetidos");
+ok(fs.readdirSync(R("fotos")).length === 2 * D.reduce((t, p) => t + p.fotos.length, 0), "en fotos/ hay exactamente dos archivos por foto (sin sobrantes)");
+
 // Versiones y construcción
 const v = leer("src/version.txt").trim();
 ok(/^\d+\.\d+$/.test(v), "versión " + v);
 ok(JSON.parse(leer("src/novedades.json"))[0][0] === v, "la primera novedad es la versión " + v);
 ok(leer("sw.js").includes(`const CACHE = "paradores-${v}"`), "CACHE de sw.js = versión");
 const idx = leer("index.html");
-ok(idx.includes(`<meta name="app-version" content="${v}">`) && idx.includes(`const VERSION = "${v}"`), "index.html tiene la versión " + v);
+const arch = n => (idx.match(new RegExp(`(?:src|href)="(${n})"`)) || [])[1];
+const nJs = arch("app\\.[0-9a-f]{8}\\.js"), nCss = arch("app\\.[0-9a-f]{8}\\.css"), nDatos = arch("datos\\.[0-9a-f]{8}\\.js");
+ok(idx.includes(`<meta name="app-version" content="${v}">`), "index.html tiene la versión " + v);
+ok(nJs && nCss && nDatos && [nJs, nCss, nDatos].every(n => fs.existsSync(R(n))), "index.html enlaza a archivos con huella que existen");
+ok(nJs && leer(nJs).startsWith(`const VERSION = "${v}"`), "app.js tiene la versión " + v);
+ok(idx.length < 6000, "index.html es pequeña (" + idx.length + " bytes)");
+ok(!/^(app|datos)\.[0-9a-f]{8}\.(js|css)$/.test("") && fs.readdirSync(R(".")).filter(f => /^(app|datos)\.[0-9a-f]{8}\.(js|css)$/.test(f)).length === 3, "no sobran archivos con huella viejos");
 ok(!app.includes("PENDIENTE@"), "el correo de contacto está puesto");
 ok(/^[^@\s"]+@[^@\s"]+\.[a-z]{2,}$/i.test((app.match(/const CORREO = "([^"]*)"/) || [])[1] || ""), "el correo parece un correo");
-try { execFileSync("node", [R("herramientas/construir.js"), "--ver"], {stdio: "pipe"}); ok(true, ""); } catch(e){ ok(false, "index.html no está al día: ejecuta node herramientas/construir.js"); }
+try { execFileSync("node", [R("herramientas/construir.js"), "--ver"], {stdio: "pipe"}); ok(true, ""); } catch(e){ ok(false, "los archivos construidos no están al día: ejecuta node herramientas/construir.js"); }
 
 // Iconos y archivos que exige la Guía
 for (const a of ["manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-1024.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-32.png", "og.png", "logo-paradores.svg", "README.md", "LICENSE", ".nojekyll"]) ok(fs.existsSync(R(a)), "falta " + a);
-const sw = leer("sw.js"); for (const m of sw.match(/PRECACHE = \[(.*?)\]/)[1].matchAll(/"([^"]+)"/g)) if (m[1] !== "./") ok(fs.existsSync(R(m[1])), "sw.js guarda un archivo que no existe: " + m[1]);
+const sw = leer("sw.js");
+for (const m of sw.match(/ICONOS = \[(.*?)\]/)[1].matchAll(/"([^"]+)"/g)) ok(fs.existsSync(R(m[1])), "sw.js guarda un archivo que no existe: " + m[1]);
+const lista = JSON.parse(sw.match(/ARCHIVOS = (\[.*?\]);/)[1]);
+ok(lista[0] === "index.html" && lista.length === 4 && lista.every(n => fs.existsSync(R(n))), "sw.js lista la página y los tres archivos con huella: " + lista);
+ok(lista.includes(nJs) && lista.includes(nCss) && lista.includes(nDatos), "los archivos de sw.js son los que enlaza index.html");
+// Mapa aligerado: pesa poco y no se ha movido (mismo rectángulo que el original, con unos 2 px como mucho de diferencia)
+{
+  const vm = require("vm"), ctx = {}; vm.createContext(ctx); vm.runInContext(leer(nDatos) + ";this.MAPA = MAPA;", ctx);
+  const caja = d => { let x = 0, y = 0, a = 1e9, b = 1e9, c = -1e9, e = -1e9, n = 0;
+    for (const sub of d.split(/(?=M)/).filter(Boolean)){ const rel = /^M[^l]*l/.test(sub);
+      const nums = [...sub.matchAll(/(-?\d*\.?\d+),(-?\d*\.?\d+)/g)].map(m => [+m[1], +m[2]]);
+      let cx = 0, cy = 0; nums.forEach(([u, v], i) => { if (rel && i > 0){ cx += u; cy += v; } else { cx = u; cy = v; } a = Math.min(a, cx); b = Math.min(b, cy); c = Math.max(c, cx); e = Math.max(e, cy); n++; }); }
+    return [a, b, c, e, n]; };
+  const M0 = JSON.parse(leer("datos/mapa.json"));
+  for (const k of ["tierra", "ccaa", "vec"]){
+    const A = caja(M0[k]), B = caja(ctx.MAPA[k]);
+    ok(A.slice(0, 4).every((v, i) => Math.abs(v - B[i]) < 2), `mapa.${k}: el rectángulo no se ha movido: ${A.slice(0, 4).map(Math.round)} / ${B.slice(0, 4).map(Math.round)}`);
+    ok(B[4] < A[4] * .85, `mapa.${k}: tiene menos puntos (${A[4]} → ${B[4]})`);
+  }
+  const total = ["tierra", "ccaa", "vec", "marco"].reduce((t, k) => t + ctx.MAPA[k].length, 0);
+  ok(total < 36000, "el mapa pesa menos de 36 KB (" + total + " bytes)");
+  ok(/^M[\d.]+,[\d.]+l/.test(ctx.MAPA.tierra) && ctx.MAPA.tierra.endsWith("Z"), "la tierra sigue siendo un trazado cerrado (relativo)");
+}
 console.log(`datos: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

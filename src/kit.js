@@ -181,9 +181,20 @@ const IK = (function(){
     addEventListener("pointerdown", () => pulsando = true, true); addEventListener("pointerup", () => pulsando = false, true); addEventListener("pointercancel", () => pulsando = false, true);
     const seguro = () => !document.querySelector(".dlg:not([hidden])") && !document.getElementById("ik-sheet") && !pulsando && !(document.activeElement && document.activeElement.type === "color");
     const quitarAviso = () => { const a = document.getElementById("ik-nueva"); if (a) a.remove(); };
+    // Con service worker, la página sale de la caché de su versión: antes de recargar hay que esperar (máx. 10 s)
+    // a que la versión nueva esté instalada y activa; si no, la recarga volvería a enseñar la vieja.
+    async function swListo(){
+      try {
+        if (!("serviceWorker" in navigator)) return;
+        const reg = await navigator.serviceWorker.getRegistration(); if (!reg) return;
+        await reg.update().catch(() => {});
+        const w = reg.installing || reg.waiting; if (!w || w.state === "activated") return;
+        await new Promise(ok => { const t = setTimeout(ok, 10000); w.addEventListener("statechange", () => { if (w.state === "activated" || w.state === "redundant"){ clearTimeout(t); ok(); } }); });
+      } catch(e){}
+    }
     function recargar(){
       quitarAviso(); const b = document.getElementById("barra-act"); if (b) b.hidden = false;
-      setTimeout(() => location.replace(location.pathname + "?u=" + Date.now() + location.hash), 900);
+      swListo().then(() => setTimeout(() => location.replace(location.pathname + "?u=" + Date.now() + location.hash), 900));
     }
     function aviso(){
       if (document.getElementById("ik-nueva") || aplazada) return;

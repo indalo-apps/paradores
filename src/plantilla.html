@@ -24,9 +24,8 @@
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="apple-touch-icon" sizes="167x167" href="icon-167.png">
 <link rel="preconnect" href="https://upload.wikimedia.org">
-<style>
-@CSS@
-</style>
+<style>html{background:#f7f1e6}@media (prefers-color-scheme:dark){html:not([data-tema="claro"]){background:#1a1613}}</style>
+<link rel="stylesheet" href="@CSS@">
 </head>
 <body>
 <header class="cab" id="cab"></header>
@@ -34,14 +33,7 @@
 <nav class="tabs" id="tabs" aria-label="Secciones de la app"></nav>
 <div class="ik-nueva" id="aviso-vivo" role="status" aria-live="polite" hidden style="bottom:calc(var(--tab-h) + 12px + var(--ik-alto,0px))"></div>
 <div class="barra-act" id="barra-act" hidden>Actualizando a la versión nueva…</div>
-<script>
-const VERSION = "@VERSION@";
-const NOVEDADES = @NOVEDADES@;
-const PARADORES = @DATOS@;
-const MAPA = @MAPA@;
-</script>
-<script>
-@JS@
-</script>
+<script src="@DATOS@" defer></script>
+<script src="@JS@" defer></script>
 </body>
 </html>

@@ -146,6 +146,15 @@ main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 .m-p .bad{fill:var(--bien);stroke:var(--tarjeta)}
 .m-p .ck{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
 .m-p.n circle.f{fill:color-mix(in srgb,var(--oro) 25%,var(--tarjeta));stroke:var(--oro);stroke-dasharray:2 2}
+.m-p .px{fill:color-mix(in srgb,var(--oro) 22%,transparent);stroke:var(--oro);stroke-linejoin:round}
+.m-g circle.f{fill:var(--tarjeta);stroke:var(--vino)}
+.m-g circle.a{fill:none;stroke:var(--vino);opacity:.45}
+.m-g.todo circle.f{fill:var(--vino-fondo);stroke:var(--tarjeta)}
+.m-g .cn{fill:var(--tinta);font-family:var(--sans);font-weight:700;text-anchor:middle;pointer-events:none}
+.m-g.todo .cn{fill:#fff}
+.m-g.prox circle.a{stroke:var(--oro);opacity:1;stroke-width:3px}
+.m-g .bad{fill:var(--bien);stroke:var(--tarjeta)}
+.m-g .ck{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
 /* Los botones del mapa van debajo, con su nombre, para no tapar ningún parador */
 .mapa-zoom{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .mapa-zoom button{flex:1 1 0;min-width:max-content;min-height:52px;padding:0 12px;border-radius:14px;border:1.5px solid var(--borde);background:var(--tarjeta);font-weight:700;color:var(--tinta);display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -382,3 +391,33 @@ div.fila-med{border-style:dashed}
 /* Móviles muy estrechos (320 px): sin el icono de la cabecera, para que «Mis Paradores» quepa en una línea */
 @media (max-width:359px){.cab .marca img{display:none}}
 .cab .marca{white-space:nowrap}
+
+/* Transición entre pantallas (View Transitions), corta (0,15 s) porque durante ella el navegador no deja tocar la página. La cabecera y la barra de abajo se quedan quietas */
+#cab{view-transition-name:cab}
+#tabs{view-transition-name:tabs}
+@media (prefers-reduced-motion:no-preference){
+  ::view-transition-group(cab),::view-transition-group(tabs){animation-duration:.01s}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.15s;animation-timing-function:ease-out;mix-blend-mode:normal}
+  html[data-dir="adelante"]::view-transition-old(root){animation-name:vt-sale-izq}
+  html[data-dir="adelante"]::view-transition-new(root){animation-name:vt-entra-der}
+  html[data-dir="atras"]::view-transition-old(root){animation-name:vt-sale-der}
+  html[data-dir="atras"]::view-transition-new(root){animation-name:vt-entra-izq}
+  @keyframes vt-sale-izq{to{opacity:0;transform:translateX(-28px)}}
+  @keyframes vt-entra-der{from{opacity:0;transform:translateX(28px)}}
+  @keyframes vt-sale-der{to{opacity:0;transform:translateX(28px)}}
+  @keyframes vt-entra-izq{from{opacity:0;transform:translateX(-28px)}}
+}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+/* Tinta del sello (en la ficha y al sellar): la tinta no cubre igual en todas partes, como un sello de goma de verdad */
+.sello.tinta{-webkit-mask-image:url(tinta.png);mask-image:url(tinta.png);-webkit-mask-size:78% 78%;mask-size:78% 78%;-webkit-mask-position:var(--tx,0%) var(--ty,0%);mask-position:var(--tx,0%) var(--ty,0%)}
+/* Portada y páginas del pasaporte */
+.portada{display:flex;align-items:center;gap:14px;justify-content:space-between;background:var(--vino-fondo);color:var(--sobre-vino);border-radius:20px;padding:16px 16px;margin:6px 0 10px;box-shadow:var(--sombra),inset 0 0 0 3px color-mix(in srgb,var(--oro) 55%,transparent)}
+.portada>div:not(.portada-c){flex:1;min-width:0}
+.portada h1{color:inherit;margin:0;letter-spacing:.03em;font-size:1.55em}
+.portada-n{margin:2px 0 0;opacity:.95}
+.portada-c{text-align:center;line-height:1.05;flex:none;border-left:1.5px solid color-mix(in srgb,var(--sobre-vino) 40%,transparent);padding-left:14px}
+.portada-c b{display:block;font-family:var(--serif);font-size:2em}
+.portada-c span{font-size:.85em}
+#pas-lista .sellos{background:var(--tarjeta);border:1px solid var(--linea);border-radius:18px;padding:10px 8px 12px;box-shadow:0 1px 0 var(--linea)}
+.grupo .pag-n{font-size:.78em;letter-spacing:.12em;text-transform:uppercase;color:var(--suave);margin-right:auto;padding-left:10px}
